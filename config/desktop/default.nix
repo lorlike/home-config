@@ -11,6 +11,8 @@
     ./term
     ./zed
     ./peripherals
+    ../cli # 桌面额外 CLI：uv / cachix / fastfetch / apacheHttpd ...
+    ../dev # mise / minikube / wrk / direnv
   ];
 
   home.packages = with pkgs; [

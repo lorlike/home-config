@@ -1,37 +1,29 @@
 # 跨主机共享的基础配置。
 #
-# 只放“任何 Linux 机器都能跑”的东西：编辑器、版本控制、shell、CLI 工具。
-# 任何依赖 GUI / 显卡 / 声卡 / 外设 / 特定硬件的包都不属于这里，
-# 它们分别在：
+# 取舍原则：只保留“任何 Linux 机器都真的会用”的东西。
 #
-#   config/desktop/  图形界面、字体、终端模拟器、外设脚本（hosts/desktop.nix 导入）
-#   ./secrets        按主机加密的密钥
+#   config/editor    helix（纯 CLI）
+#   config/vcs       git / jj / delta
+#   config/shell     fish / starship / zoxide / yazi
+#
+# 只在桌面用的东西不在这里：
+#   config/desktop   GUI、字体、终端、外设脚本、nixvim
+#   config/cli       桌面额外 CLI 工具（uv / cachix / fastfetch 等）
+#   config/dev       mise / minikube / wrk / direnv
+#
+# hosts/server.nix 在此基础上再关掉 jj / delta / zoxide，并裁剪 helix 与 yazi。
 {
-  pkgs,
   ...
 }: {
   imports = [
     ./config/editor
     ./config/vcs
     ./config/shell
-    ./config/dev
   ];
 
   home.username = "lorlike";
   home.homeDirectory = "/home/lorlike";
   home.stateVersion = "26.05";
-
-  # 任何 Linux 机器都适用的 CLI 工具
-  home.packages = with pkgs; [
-    ragenix
-    trashy
-    uv
-    cachix
-    lazyjj
-    apacheHttpd
-    asciinema
-    fastfetch
-  ];
 
   # 非 NixOS 主机（Arch / 服务器）靠它设置动态链接器与 XDG 搜索路径
   targets.genericLinux.enable = true;
