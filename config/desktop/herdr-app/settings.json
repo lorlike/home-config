@@ -1,0 +1,9 @@
+{
+  "zoom": 0.8,
+  "theme": "nord",
+  "sounds": {
+    "enabled": true
+  },
+  "minimum_contrast": 1,
+  "appearance": "dark"
+}

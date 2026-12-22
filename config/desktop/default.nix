@@ -10,6 +10,7 @@
     ./session.nix
     ./term
     ./zed
+    ./herdr-app
     ./peripherals
     ../cli # 桌面额外 CLI：uv / cachix / fastfetch / apacheHttpd ...
     ../dev # mise / minikube / wrk / direnv
