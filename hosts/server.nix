@@ -19,6 +19,11 @@
     ../home.nix
   ];
 
+  # 服务器专用工具
+  home.packages = with pkgs; [
+    btop # 资源监控 TUI
+  ];
+
   # 默认值会随 genericLinux.enable 打开，headless 机器上没必要
   targets.genericLinux.gpu.enable = lib.mkForce false;
 
