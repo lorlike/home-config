@@ -12,6 +12,10 @@
   # agenix 的密钥按主机公钥加密，见 secrets/secrets.nix
   age.secrets.apikey.file = ../secrets/apikey.age;
 
-  # sqlmux：TUI 数据库客户端，只在桌面用
-  home.packages = [pkgs.nur.repos.lorlike.sqlmux];
+  # herdr-core：持久终端 / agent 后端；herdr-desktop：桌面 app（herdr-app）。
+  # 不装 pkgs.herdr：系统已有 /usr/bin/herdr 0.9.5，避免 PATH 遮蔽。
+  home.packages = with pkgs; [
+    herdr-core
+    herdr-desktop
+  ];
 }

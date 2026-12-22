@@ -22,6 +22,7 @@
   # 服务器专用工具
   home.packages = with pkgs; [
     btop # 资源监控 TUI
+    herdr-core # 持久终端 / agent 后端（客户端在桌面，herdr-desktop）
   ];
 
   # 默认值会随 genericLinux.enable 打开，headless 机器上没必要
