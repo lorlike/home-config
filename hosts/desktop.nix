@@ -16,6 +16,9 @@
   # 不装 pkgs.herdr：系统已有 /usr/bin/herdr 0.9.5，避免 PATH 遮蔽。
   home.packages = with pkgs; [
     herdr-core
-    herdr-desktop
+    # nixpkgs 的 herdr-desktop 漏了 zstd，zstd-sys 找不到 libzstd；这里补上
+    (herdr-desktop.overrideAttrs (o: {
+      buildInputs = (o.buildInputs or []) ++ [ zstd ];
+    }))
   ];
 }
