@@ -22,9 +22,6 @@
   port = 7897;
   ctlPort = 9090;
 
-  # 面板登录用。只监听 127.0.0.1，属于可选加固。
-  controllerSecret = "f0e8790f7576fcba1524d547ba286952";
-
   cfgDir = "${config.xdg.configHome}/mihomo";
   runtimeDir = "\${XDG_RUNTIME_DIR:-/run/user/$(id -u)}";
   subsSecret = "${runtimeDir}/agenix/mihomo-subs";
@@ -45,7 +42,8 @@
     keep-alive-idle = 300;
 
     external-controller = "127.0.0.1:${toString ctlPort}";
-    secret = controllerSecret;
+    # 不设 secret：控制器只监听 127.0.0.1，面板打开就能用，不用记密码。
+    # 代价是同机进程可以直接改代理配置；要收紧就把它加回 agenix。
     # 面板文件由 metacubexd 包提供，映射到 <cfgDir>/ui
     external-ui = "ui";
 
