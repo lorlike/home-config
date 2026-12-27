@@ -8,6 +8,7 @@
 }: {
   imports = [
     ./session.nix
+    ./proxy
     ./term
     ./zed
     ./herdr-app

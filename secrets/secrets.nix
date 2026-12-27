@@ -9,4 +9,9 @@ in
     publicKeys = systems;
     armor = true;
   };
+  # mihomo 的订阅地址（含 token），每行 key=url，见 config/desktop/proxy/gen.jq
+  "mihomo-subs.age" = {
+    publicKeys = systems;
+    armor = true;
+  };
 }
