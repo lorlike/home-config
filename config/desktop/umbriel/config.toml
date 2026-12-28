@@ -61,7 +61,7 @@ extent_presets = [0.55, 0.5, 0.667, 0.333]
 [keybinds]
 
 # 应用与启动
-"Mod+Return" = { action = "spawn alacritty", repeat = false }
+"Mod+Return" = { action = "spawn kitty", repeat = false }
 "Mod" = "spawn noctalia msg panel-toggle launcher"
 "Mod+D" = { action = "spawn noctalia msg panel-toggle launcher", repeat = false }
 "Mod+S" = { action = "spawn noctalia msg panel-toggle control-center", repeat = false }

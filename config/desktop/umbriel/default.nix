@@ -42,6 +42,8 @@ in {
     # 亮度/音量键的兜底 CLI（夜灯、外接屏等）
     brightnessctl
     playerctl
+    # 让 xdg-terminal-exec 这类通用入口也落到 kitty
+    xdg-terminal-exec
   ];
 
   # xdg-desktop-portal 的接口优先级：屏幕/截图走 Umbriel，其余走 gtk。
@@ -66,6 +68,7 @@ in {
 
   # Wayland 会话环境变量（start-umbriel 会把这些传给子进程）。
   home.sessionVariables = {
+    TERMINAL = "kitty";
     NIXOS_OZONE_WL = "1"; # Electron/Chrome 走 Wayland
     MOZ_ENABLE_WAYLAND = "1";
     QT_QPA_PLATFORM = "wayland;xcb";
