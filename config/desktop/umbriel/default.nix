@@ -10,8 +10,16 @@
 {
   pkgs,
   lib,
+  config,
   ...
-}: {
+}:
+let
+  # Umbriel 的 systemd 用户单元由包自带；Home Manager 不会像 NixOS 模块那样
+  # 自动 systemd.packages，所以这里手动软链到 ~/.config/systemd/user 并 reload。
+  # 不装这些单元时，start-umbriel 在"显示管理器"启动路径会报
+  #   Failed to start umbriel.service: Unit umbriel.service not found.
+  umbrielPkg = config.programs.umbriel.package;
+in {
   # programs.umbriel 由 umbriel flake 的 homeModules 提供（见 flake.nix）。
   programs.umbriel = {
     enable = true;
@@ -37,12 +45,23 @@
   ];
 
   # xdg-desktop-portal 的接口优先级：屏幕/截图走 Umbriel，其余走 gtk。
-  xdg.configFile."xdg-desktop-portal/portals.conf".text = ''
-    [preferred]
-    default=gtk
-    org.freedesktop.impl.portal.ScreenCast=umbriel
-    org.freedesktop.impl.portal.Screenshot=umbriel
-    org.freedesktop.impl.portal.Secret=gnome-keyring
+  xdg.configFile = {
+    "xdg-desktop-portal/portals.conf".text = ''
+      [preferred]
+      default=gtk
+      org.freedesktop.impl.portal.ScreenCast=umbriel
+      org.freedesktop.impl.portal.Screenshot=umbriel
+      org.freedesktop.impl.portal.Secret=gnome-keyring
+    '';
+  } // lib.optionalAttrs (umbrielPkg != null) {
+    "systemd/user/umbriel.service".source = "${umbrielPkg}/share/systemd/user/umbriel.service";
+    "systemd/user/umbriel-session.target".source = "${umbrielPkg}/share/systemd/user/umbriel-session.target";
+    "systemd/user/umbriel-shutdown.target".source = "${umbrielPkg}/share/systemd/user/umbriel-shutdown.target";
+  };
+
+  # 软链完让用户级 systemd 重新读取单元。
+  home.activation.umbrielUnitsReload = lib.hm.dag.entryAfter ["writeBoundary"] ''
+    $DRY_RUN_CMD systemctl --user daemon-reload || true
   '';
 
   # Wayland 会话环境变量（start-umbriel 会把这些传给子进程）。
