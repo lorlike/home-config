@@ -22,6 +22,10 @@
   port = 7897;
   ctlPort = 9090;
 
+  # 免费节点池（freenode，几千个节点）：常开多占约 50MB RSS，而且定时刷新重解析
+  # 会把堆推高，所以默认关。付费订阅全挂时当应急方案，改 true 再 switch 即可。
+  enableFreePool = false;
+
   cfgDir = "${config.xdg.configHome}/mihomo";
   runtimeDir = "\${XDG_RUNTIME_DIR:-/run/user/$(id -u)}";
   subsSecret = "${runtimeDir}/agenix/mihomo-subs";
@@ -33,7 +37,7 @@
     allow-lan = false;
     bind-address = "127.0.0.1";
     mode = "rule";
-    log-level = "info";
+    log-level = "warning";
     ipv6 = true;
     unified-delay = true;
     tcp-concurrent = true;
@@ -159,7 +163,8 @@
       echo '{}' > "$tmp/subs.json"
     fi
 
-    jq --slurpfile subs "$tmp/subs.json" -f ${./gen.jq} ${baseConfig} > "$tmp/config.yaml"
+    jq --slurpfile subs "$tmp/subs.json" --argjson free ${if enableFreePool then "true" else "false"} \
+      -f ${./gen.jq} ${baseConfig} > "$tmp/config.yaml"
     install -m 0600 "$tmp/config.yaml" "$cfg"
   '';
 in {

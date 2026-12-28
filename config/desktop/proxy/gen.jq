@@ -3,6 +3,7 @@
 #   jq --slurpfile subs subs.json -f gen.jq base.json
 #
 # $subs 形如 {"yue":"https://...", "cocoduck":"..."}；缺哪个就跳过哪个 provider。
+# $free = true 时才会加载免费节点池（几千个节点，费内存），默认关。
 #
 # 为什么在这里而不是在 nix 里：订阅地址是凭证，走 agenix 解密到
 # $XDG_RUNTIME_DIR，nix 求值阶段拿不到，所以订阅相关段只能启动时拼。
@@ -19,18 +20,20 @@ def catalog:
   ];
 
 ($subs[0] // {}) as $s
-| [catalog[] | select((($s[.id] // "") | length) > 0) | . + {url: $s[.id]}] as $have
+# 免费池节点多、每小时刷新重解析，默认不加载；挂掉时用 enableFreePool = true 开
+| [catalog[] | select(($free // false) or .id != "freenode")
+   | select((($s[.id] // "") | length) > 0) | . + {url: $s[.id]}] as $have
 | .["proxy-providers"] = (
     reduce $have[] as $p ({};
       .[$p.id] = {
         type: "http",
         url: $p.url,
-        interval: 3600,
+        interval: 21600,
         path: "./providers/\($p.id).yaml",
         "health-check": {
           enable: true,
           url: "https://www.gstatic.com/generate_204",
-          interval: 300,
+          interval: 600,
           lazy: true
         }
       }
