@@ -1,0 +1,197 @@
+# Umbriel 合成器配置
+# 参考：https://docs.noctalia.dev/umbriel/
+# 校验：umbriel config validate ~/.config/umbriel/config.toml
+#
+# 从 dwm 迁移的键位取舍见 docs/dwm-to-niri-keymap.md（niri 版）与迁移报告。
+# 布局用 master：对得上 dwm 的 master-stack + mfact 心智。
+
+[general]
+# Umbriel 在启动后跑一次，reload 不重跑。
+# noctalia = bar/launcher/通知/锁屏/OSD；fcitx5 = 原来的输入法守护进程。
+autostart = ["noctalia", "fcitx5"]
+# X11 应用（Lark / JMeter / 老 Java）走内建 Xwayland。
+xwayland = true
+# 通知点击要能走 xdg-activation 激活窗口。
+focus_on_activate = true
+
+[screenshot]
+path = "~/Pictures/Screenshots/%Y-%m-%d_%H-%M-%S.png"
+save_to_file = true
+copy_to_clipboard = true
+
+[input.keyboard]
+layout = "us"
+# dwm 里的 setxkbmap -option ctrl:swapcaps
+options = "ctrl:swapcaps"
+numlock_toggle = true
+repeat_rate = 40
+repeat_delay = 300
+
+[input.touchpad]
+tap = true
+natural_scroll = true
+# 取代 dwm 时代手动 xinput 关触摸板：打字时自动禁用。
+disable_while_typing = true
+
+[appearance]
+prefer_no_csd = true
+border_width = 2
+corner_radius = 10
+
+[appearance.blur]
+enabled = true
+optimized = true
+passes = 2
+radius = 3
+noise = 0.02
+brightness = 0.9
+contrast = 0.9
+saturation = 1.1
+
+[layout]
+# dwm 的 tile 布局对应 master；想试滚动列改成 "scrolling"。
+mode = "master"
+gap = 6
+# dwm 的 mfact = 0.55 放在第一位，Mod+R / Mod+Space 在预设间循环。
+extent_presets = [0.55, 0.5, 0.667, 0.333]
+
+# ------------------------------------------------------------------------------
+# 键位：定义 [keybinds] 会替换内置默认集，所以这里列全所有要用的绑定。
+# ------------------------------------------------------------------------------
+[keybinds]
+
+# 应用与启动
+"Mod+Return" = { action = "spawn alacritty", repeat = false }
+"Mod" = "spawn noctalia msg panel-toggle launcher"
+"Mod+D" = { action = "spawn noctalia msg panel-toggle launcher", repeat = false }
+"Mod+S" = { action = "spawn noctalia msg panel-toggle control-center", repeat = false }
+"Mod+V" = { action = "spawn noctalia msg panel-toggle clipboard", repeat = false }
+
+# 会话
+"Mod+Q" = { action = "window-close", repeat = false }
+"Mod+Shift+X" = { action = "spawn noctalia msg session lock", repeat = false }
+"Mod+Ctrl+L" = { action = "spawn noctalia msg session lock", repeat = false }
+"Mod+Shift+Q" = { action = "spawn noctalia msg panel-toggle session", repeat = false }
+"Mod+Escape" = "session-quit"
+"Mod+Shift+Escape" = { action = "shortcuts-inhibit-toggle", allow_when_inhibited = true, repeat = false }
+
+# 截图（内建，替代 maim + xclip + feh）
+"Print" = { action = "screenshot-region", repeat = false }
+"Shift+Print" = { action = "screenshot-all", repeat = false }
+"Ctrl+Print" = { action = "screenshot-window", repeat = false }
+
+# 音量 / 亮度：走 Noctalia IPC，带 OSD，锁屏时也可用。
+"XF86AudioRaiseVolume" = { action = "spawn noctalia msg volume-up", allow_when_locked = true }
+"XF86AudioLowerVolume" = { action = "spawn noctalia msg volume-down", allow_when_locked = true }
+"XF86AudioMute" = { action = "spawn noctalia msg volume-mute", allow_when_locked = true, repeat = false }
+"XF86AudioPlay" = { action = "spawn noctalia msg media toggle", allow_when_locked = true, repeat = false }
+"XF86AudioNext" = { action = "spawn noctalia msg media next", allow_when_locked = true }
+"XF86AudioPrev" = { action = "spawn noctalia msg media previous", allow_when_locked = true }
+"XF86MonBrightnessUp" = { action = "spawn noctalia msg brightness-up", allow_when_locked = true }
+"XF86MonBrightnessDown" = { action = "spawn noctalia msg brightness-down", allow_when_locked = true }
+
+# 焦点：dwm 的 j/k 仍是上下；h/l 改成调 master 比例（= dwm 的 setmfact），
+# 主区<->副区 的左右焦点挪到 Mod+Shift+H/L。
+"Mod+Left" = "window-focus-left"
+"Mod+Down" = "window-focus-down"
+"Mod+Up" = "window-focus-up"
+"Mod+Right" = "window-focus-right"
+"Mod+J" = "window-focus-down"
+"Mod+K" = "window-focus-up"
+"Mod+H" = "window-modify-primary-extent -0.02"
+"Mod+L" = "window-modify-primary-extent +0.02"
+"Mod+Shift+H" = "window-focus-left"
+"Mod+Shift+L" = "window-focus-right"
+"Mod+F1" = "window-focus-next"
+"Mod+Shift+Left" = "column-move-left"
+"Mod+Shift+Down" = "window-move-down"
+"Mod+Shift+Up" = "window-move-up"
+"Mod+Shift+Right" = "column-move-right"
+
+# 窗口状态 / 布局
+"Mod+T" = { action = "window-toggle-floating", repeat = false }
+"Mod+Shift+T" = { action = "window-focus-switch-floating", repeat = false }
+"Mod+P" = { action = "window-toggle-pinned", repeat = false }
+"Mod+M" = { action = "window-toggle-maximize-to-edges", repeat = false }
+"Mod+F" = { action = "window-toggle-fullscreen", repeat = false }
+"Mod+Ctrl+F" = { action = "window-toggle-maximize", repeat = false }
+"Mod+R" = "window-cycle-primary-extent"
+"Mod+Shift+R" = "window-cycle-primary-extent-back"
+"Mod+Space" = "window-cycle-primary-extent"
+"Mod+Minus" = "window-modify-primary-extent -0.02"
+"Mod+Equal" = "window-modify-primary-extent +0.02"
+"Mod+Comma" = "window-consume-left"
+"Mod+Period" = "window-consume-right"
+"Mod+W" = { action = "column-toggle-tabbed", repeat = false }
+"Mod+O" = { action = "overview-toggle", repeat = false }
+"Mod+0" = { action = "overview-toggle", repeat = false }
+"Alt+Tab" = "window-switcher-hold"
+"Alt+Shift+Tab" = "window-switcher-hold reverse"
+
+# 工作区：dwm 的 tag 1..9（dwm 的 Mod+Ctrl+N 多 tag 叠加在 Wayland 无等价物，见报告）
+"Mod+1" = "workspace-switch --index 1"
+"Mod+2" = "workspace-switch --index 2"
+"Mod+3" = "workspace-switch --index 3"
+"Mod+4" = "workspace-switch --index 4"
+"Mod+5" = "workspace-switch --index 5"
+"Mod+6" = "workspace-switch --index 6"
+"Mod+7" = "workspace-switch --index 7"
+"Mod+8" = "workspace-switch --index 8"
+"Mod+9" = "workspace-switch --index 9"
+"Mod+Shift+1" = "window-move-to-workspace --index 1"
+"Mod+Shift+2" = "window-move-to-workspace --index 2"
+"Mod+Shift+3" = "window-move-to-workspace --index 3"
+"Mod+Shift+4" = "window-move-to-workspace --index 4"
+"Mod+Shift+5" = "window-move-to-workspace --index 5"
+"Mod+Shift+6" = "window-move-to-workspace --index 6"
+"Mod+Shift+7" = "window-move-to-workspace --index 7"
+"Mod+Shift+8" = "window-move-to-workspace --index 8"
+"Mod+Shift+9" = "window-move-to-workspace --index 9"
+
+# Scratchpad（dwm 没有，白送）；Mod+Tab 用 dwm 的“上一个 tag”习惯先留空。
+"Mod+Shift+Space" = { action = "window-move-to-scratchpad", repeat = false }
+"Mod+Ctrl+Space" = { action = "window-restore-from-scratchpad", repeat = false }
+
+# ------------------------------------------------------------------------------
+# 窗口规则
+# ------------------------------------------------------------------------------
+# 所有窗口开模糊（配 [appearance.blur]）
+[[window_rule]]
+blur = true
+blur_optimized = true
+
+# Noctalia 的设置窗口 / 分享选择器 / 快捷键速查 浮动
+[[window_rule]]
+match.app_id = "^dev.noctalia.Noctalia$"
+default_floating = true
+default_floating_size_px = { width = 1020, height = 900 }
+
+[[window_rule]]
+match.app_id = "^dev.noctalia.UmbrielSharePicker$"
+default_floating = true
+default_floating_size_px = { width = 800, height = 600 }
+
+[[window_rule]]
+match.app_id = "^dev.noctalia.UmbrielShortcuts$"
+default_floating = true
+default_floating_size_px = { width = 940, height = 640 }
+
+# dwm rules[] 的等价物：Gimp / 网易云 TUI 浮动
+[[window_rule]]
+match.app_id = "^(Gimp|gimp|yesplaymusic)$"
+default_floating = true
+
+# 画中画浮动，右上角
+[[window_rule]]
+match.title = "^(Picture-in-Picture|Picture in picture)$"
+default_floating = true
+default_position = { x = 20, y = 20, anchor = "bottom_right" }
+
+# ------------------------------------------------------------------------------
+# 层规则：让 Noctalia 的 bar / 通知 / 面板 / OSD 用真实模糊
+# ------------------------------------------------------------------------------
+[[layer_rule]]
+match.namespace = "^noctalia-(bar-[^\"]+|notification|dock|panel|attached-panel|osd)$"
+blur = true
+blur_ignore_alpha = 0.6
+blur_optimized = false

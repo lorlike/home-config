@@ -1,0 +1,16 @@
+# Noctalia 桌面壳配置（v5，TOML）
+# 参考：https://docs.noctalia.dev/noctalia/configuration/
+# 校验：noctalia config validate ~/.config/noctalia/config.toml
+#
+# 注意：GUI 里改的设置写到 ~/.local/state/noctalia/settings.toml，
+# 优先级高于本文件。要让声明式生效，删掉那个 state 文件即可。
+
+[shell]
+# 让 Umbriel 的 overview 里直接打字打开 launcher
+umbriel_overview_type_to_launch_enabled = true
+umbriel_overview_close_on_launch_enabled = true
+
+[theme]
+mode = "dark"
+source = "builtin"
+builtin = "Catppuccin"

@@ -176,7 +176,8 @@
         "home-manager": "home-manager",
         "nixpkgs": "nixpkgs_2",
         "nixvim": "nixvim",
-        "nur": "nur"
+        "nur": "nur",
+        "umbriel": "umbriel"
       }
     },
     "systems": {
@@ -193,6 +194,29 @@
         "owner": "nix-systems",
         "ref": "future-26.11",
         "repo": "default",
+        "type": "github"
+      }
+    },
+    "umbriel": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ],
+        "xdg-desktop-portal-umbriel": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798482517,
+        "narHash": "sha256-91sd74XwvybBweIVKtyDU8jn/c1OpHbHBMBT7CrRlgY=",
+        "owner": "noctalia-dev",
+        "repo": "umbriel",
+        "rev": "05a39b1cae45db85238517161f5b9d74ce2e5042",
+        "type": "github"
+      },
+      "original": {
+        "owner": "noctalia-dev",
+        "repo": "umbriel",
         "type": "github"
       }
     }

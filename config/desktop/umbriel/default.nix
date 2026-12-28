@@ -1,0 +1,57 @@
+# Umbriel（合成器）+ Noctalia（桌面壳）桌面层。
+#
+# 取代 dwm + slstatus + dunst + i3lock 那一套：
+#   Umbriel   = 合成器，master 布局对得上 dwm 的 master-stack 模型
+#   Noctalia  = bar / launcher / 通知 / 锁屏 / OSD / 壁纸，一个进程全包
+#   登录器    = Noctalia Greeter（系统级 greetd，见 scripts/setup-greetd-umbriel.sh）
+#
+# 配置写在外部的 config.toml / noctalia.toml 里（原始 TOML，便于直接对照官方文档），
+# 由 HM 以 store 软链落到 ~/.config/umbriel/ 和 ~/.config/noctalia/。
+{
+  pkgs,
+  lib,
+  ...
+}: {
+  # programs.umbriel 由 umbriel flake 的 homeModules 提供（见 flake.nix）。
+  programs.umbriel = {
+    enable = true;
+    settings = ./config.toml;
+  };
+
+  programs.noctalia = {
+    enable = true;
+    settings = ./noctalia.toml;
+    # 不用 systemd.enable：Umbriel 不是 niri 那种 systemd 会话，
+    # 由 Umbriel 的 [general].autostart 拉起 noctalia 更直接。
+  };
+
+  home.packages = with pkgs; [
+    # 屏幕共享/截图 portal 后端
+    xdg-desktop-portal-umbriel
+    xdg-desktop-portal-gtk
+    # 剪贴板（Noctalia 的截图/历史走 wl-clipboard）
+    wl-clipboard
+    # 亮度/音量键的兜底 CLI（夜灯、外接屏等）
+    brightnessctl
+    playerctl
+  ];
+
+  # xdg-desktop-portal 的接口优先级：屏幕/截图走 Umbriel，其余走 gtk。
+  xdg.configFile."xdg-desktop-portal/portals.conf".text = ''
+    [preferred]
+    default=gtk
+    org.freedesktop.impl.portal.ScreenCast=umbriel
+    org.freedesktop.impl.portal.Screenshot=umbriel
+    org.freedesktop.impl.portal.Secret=gnome-keyring
+  '';
+
+  # Wayland 会话环境变量（start-umbriel 会把这些传给子进程）。
+  home.sessionVariables = {
+    NIXOS_OZONE_WL = "1"; # Electron/Chrome 走 Wayland
+    MOZ_ENABLE_WAYLAND = "1";
+    QT_QPA_PLATFORM = "wayland;xcb";
+    XMODIFIERS = "@im=fcitx";
+    QT_IM_MODULE = "fcitx";
+    INPUT_METHOD = "fcitx";
+  };
+}
