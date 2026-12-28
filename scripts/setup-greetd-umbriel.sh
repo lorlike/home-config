@@ -60,7 +60,7 @@ cat > /etc/greetd/config.toml <<'EOF'
 vt = 1
 
 [default_session]
-command = "/usr/bin/noctalia-greeter"
+command = "/usr/bin/noctalia-greeter-session"
 user = "greeter"
 EOF
 
