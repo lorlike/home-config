@@ -8,7 +8,7 @@
 [general]
 # Umbriel 在启动后跑一次，reload 不重跑。
 # noctalia = bar/launcher/通知/锁屏/OSD；fcitx5 = 原来的输入法守护进程。
-autostart = ["noctalia", "fcitx5"]
+autostart = ["noctalia", "fcitx5", "polkit-agent"]
 # X11 应用（Lark / JMeter / 老 Java）走内建 Xwayland。
 xwayland = true
 # 通知点击要能走 xdg-activation 激活窗口。

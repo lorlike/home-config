@@ -44,6 +44,11 @@ in {
     playerctl
     # 让 xdg-terminal-exec 这类通用入口也落到 kitty
     xdg-terminal-exec
+    # polkit 认证代理：GUI 里的关机/重启要走 logind + polkit，
+    # 没有 agent 时认证无法交互 → Noctalia 的电源菜单点了没反应。
+    (writeShellScriptBin "polkit-agent" ''
+      exec ${polkit_gnome}/libexec/polkit-gnome-authentication-agent-1 "$@"
+    '')
   ];
 
   # xdg-desktop-portal 的接口优先级：屏幕/截图走 Umbriel，其余走 gtk。
