@@ -7,13 +7,17 @@
 # 没有 X 会直接失败，所以放在 desktop 层。
 {lib, ...}: {
   programs.zsh.profileExtra = lib.mkAfter ''
-    if [[ -z "$DISPLAY" && ( "$(tty)" == "/dev/tty1" || "$(tty)" == "/dev/tty2" ) ]]; then
+    if [[ -z "$DISPLAY" && -z "$WAYLAND_DISPLAY" \
+          && "''${XDG_SESSION_TYPE:-}" != "wayland" \
+          && ( "$(tty)" == "/dev/tty1" || "$(tty)" == "/dev/tty2" ) ]]; then
       exec startx
     fi
   '';
 
   programs.fish.loginShellInit = lib.mkAfter ''
-    if not set -q DISPLAY; and test (tty) = /dev/tty1 -o (tty) = /dev/tty2
+    if not set -q DISPLAY; and not set -q WAYLAND_DISPLAY
+      and test "$XDG_SESSION_TYPE" != "wayland"
+      and test (tty) = /dev/tty1 -o (tty) = /dev/tty2
       exec startx
     end
   '';
