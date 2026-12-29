@@ -33,10 +33,26 @@ echo "==> udev 规则：让 libinput 认出这个热键设备"
 cat > /etc/udev/rules.d/70-uniwill-hotkeys.rules <<'EOF'
 ACTION=="add|change", SUBSYSTEM=="input", ATTRS{name}=="Uniwill WMI hotkeys", ENV{ID_INPUT_KEYBOARD}="1"
 EOF
-# Super(Win) 键开关：驱动 probe 后默认是 0（禁用），开机时自动写回 1
-cat > /etc/udev/rules.d/71-uniwill-super-key.rules <<'EOF'
-SUBSYSTEM=="platform", KERNEL=="INOU0000:00", RUN+="/bin/sh -c 'echo 1 > /sys/devices/platform/INOU0000:00/super_key_enable'"
+# Super(Win) 键开关：驱动 probe 后默认是 0（禁用）。
+# 不能用 udev RUN —— platform 设备的 add 事件早于驱动绑定、那时属性还不存在。
+# 用一个 systemd oneshot 服务在开机后写回 1。
+cat > /etc/systemd/system/uniwill-super-key.service <<'EOF'
+[Unit]
+Description=Enable Super key (uniwill-laptop EC switch)
+After=systemd-modules-load.service
+Wants=systemd-modules-load.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'for i in $(seq 1 50); do [ -e /sys/devices/platform/INOU0000:00/super_key_enable ] && break; sleep 0.2; done; echo 1 > /sys/devices/platform/INOU0000:00/super_key_enable'
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
 EOF
+rm -f /etc/udev/rules.d/71-uniwill-super-key.rules
+systemctl daemon-reload
+systemctl enable uniwill-super-key.service
 
 udevadm control --reload
 udevadm trigger --action=change --sysname-match="event*" || true
