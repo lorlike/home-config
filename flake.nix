@@ -5,15 +5,15 @@
     # Specify the source of Home Manager and Nixpkgs.
     nixpkgs.url = "git+https://mirrors.tuna.tsinghua.edu.cn/git/nixpkgs.git?ref=nixos-unstable&shallow=1";
     home-manager = {
-      url = "git+https://ghproxy.io/https://github.com/nix-community/home-manager";
+      url = "git+https://gh-proxy.org/https://github.com/nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     nur = {
-      url = "git+https://ghproxy.io/https://github.com/nix-community/NUR";
+      url = "git+https://gh-proxy.org/https://github.com/nix-community/NUR";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    agenix.url = "git+https://ghproxy.io/https://github.com/ryantm/agenix";
-    nixvim.url = "git+https://ghproxy.io/https://github.com/nix-community/nixvim";
+    agenix.url = "git+https://gh-proxy.org/https://github.com/ryantm/agenix";
+    nixvim.url = "git+https://gh-proxy.org/https://github.com/nix-community/nixvim";
     # Umbriel 合成器：官方仓库自带 homeModules（programs.umbriel）。
     # 直连 github（本机 IPv4 可达）；nixpkgs 跟随本 flake 固定版本避免重复求值。
     umbriel = {
