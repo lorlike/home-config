@@ -39,6 +39,10 @@ udevadm trigger --action=change --sysname-match="event*" || true
 echo "==> 立即加载"
 modprobe uniwill-laptop force=1
 
+# 驱动会暴露 Super(Win) 键开关；为 0 时 Umbriel 的 Mod 组合键全部失效。
+echo "==> 启用 Super 键"
+echo 1 > /sys/devices/platform/INOU0000:00/super_key_enable 2>/dev/null || true
+
 echo "==> 结果"
 ls /sys/devices/platform/INOU0000:00/input/ 2>/dev/null && echo "(hotkeys input 已就绪)"
 ls /sys/class/hwmon/ | while read h; do
