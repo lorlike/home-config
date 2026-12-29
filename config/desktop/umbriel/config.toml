@@ -28,8 +28,9 @@ copy_to_clipboard = true
 
 [input.keyboard]
 layout = "us"
-# dwm 里的 setxkbmap -option ctrl:swapcaps
-options = "ctrl:swapcaps"
+# Caps Lock 键当 Ctrl 用（左 Ctrl 保持不变）。Caps Lock 状态改由
+# Noctalia 顶栏 lock_keys 小组件/触控板左上角双击切换。
+options = "ctrl:nocaps"
 numlock_toggle = true
 repeat_rate = 40
 repeat_delay = 300

@@ -9,7 +9,7 @@
 [keyboard]
 # 与 Umbriel 会话保持一致（config/desktop/umbriel/config.toml 的 [input.keyboard]）
 layout = "us"
-# 会话里做了 ctrl:swapcaps，登录界面也跟上，避免两处按键不一致
-options = "ctrl:swapcaps"
+# 会话里是 ctrl:nocaps（Caps Lock 当 Ctrl），登录界面也跟上
+options = "ctrl:nocaps"
 # 登录界面默认打开 NumLock
 numlock = true
