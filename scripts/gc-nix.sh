@@ -13,15 +13,20 @@
 # 控制。
 set -euo pipefail
 
-NIX=/nix/var/nix/profiles/default/bin/nix
+# 非 NixOS 上 nix 在 /nix/var/nix/profiles/default/bin；NixOS 上在 /run/current-system/sw/bin。
+# 两处都找一遍，所以本脚本在 NixOS 上也能用。
+NIX=""
+for c in /nix/var/nix/profiles/default/bin/nix /run/current-system/sw/bin/nix; do
+  [ -x "$c" ] && { NIX="$c"; break; }
+done
 
 [ "$(id -u)" = "0" ] || {
   echo "需要 root：sudo bash $0" >&2
   exit 1
 }
 
-[ -x "$NIX" ] || {
-  echo "找不到 $NIX" >&2
+[ -n "$NIX" ] || {
+  echo "找不到 nix 可执行文件（非 NixOS 装法 / NixOS 都查过了）" >&2
   exit 1
 }
 

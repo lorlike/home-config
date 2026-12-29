@@ -12,6 +12,14 @@
 # start-umbriel，并先 source home-manager 的会话环境变量。
 set -euo pipefail
 
+# 仅适用非 NixOS（Arch）。NixOS 上等价物是 configuration.nix 里的声明式选项，
+# 对照表见 scripts/README.md。
+if [ -e /etc/NIXOS ]; then
+  echo "检测到 NixOS（/etc/NIXOS）：本脚本只针对 Arch 等非 NixOS 系统。" >&2
+  echo "NixOS 请改用 configuration.nix，对照表见 scripts/README.md" >&2
+  exit 1
+fi
+
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 TARGET_USER="${SUDO_USER:-lorlike}"
 USER_HOME="$(getent passwd "$TARGET_USER" | cut -d: -f6)"

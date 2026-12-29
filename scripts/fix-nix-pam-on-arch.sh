@@ -14,6 +14,14 @@
 # 回退：删除 /usr/lib/tmpfiles.d/50-nix-pam-chkpwd.conf 与 /run/wrappers/bin/unix_chkpwd。
 set -euo pipefail
 
+# 仅适用非 NixOS（Arch）。NixOS 上等价物是 configuration.nix 里的声明式选项，
+# 对照表见 scripts/README.md。
+if [ -e /etc/NIXOS ]; then
+  echo "检测到 NixOS（/etc/NIXOS）：本脚本只针对 Arch 等非 NixOS 系统。" >&2
+  echo "NixOS 请改用 configuration.nix，对照表见 scripts/README.md" >&2
+  exit 1
+fi
+
 CHKPWD_SRC=/usr/bin/unix_chkpwd
 
 [ -x "$CHKPWD_SRC" ] || {

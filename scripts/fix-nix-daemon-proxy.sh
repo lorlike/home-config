@@ -14,6 +14,14 @@
 #   sudo systemctl daemon-reload && sudo systemctl restart nix-daemon
 set -euo pipefail
 
+# 仅适用非 NixOS（Arch）。NixOS 上等价物是 configuration.nix 里的声明式选项，
+# 对照表见 scripts/README.md。
+if [ -e /etc/NIXOS ]; then
+  echo "检测到 NixOS（/etc/NIXOS）：本脚本只针对 Arch 等非 NixOS 系统。" >&2
+  echo "NixOS 请改用 configuration.nix，对照表见 scripts/README.md" >&2
+  exit 1
+fi
+
 PROXY_URL="${PROXY_URL:-http://127.0.0.1:7897}"
 DROPIN_DIR=/etc/systemd/system/nix-daemon.service.d
 DROPIN="$DROPIN_DIR/proxy.conf"
