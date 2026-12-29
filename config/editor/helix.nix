@@ -17,10 +17,6 @@
           normal = "block";
           select = "underline";
         };
-        soft-wrap = {
-          enable = true;
-          wrap-at-text-width = true;
-        };
         file-picker.hidden = false;
         lsp.display-inlay-hints = true;
       };
