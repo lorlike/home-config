@@ -26,9 +26,15 @@
   # 会把堆推高，所以默认关。付费订阅全挂时当应急方案，改 true 再 switch 即可。
   enableFreePool = false;
 
+  # COCODUCK 的订阅链接已失效，节点用备份做静态文件（不联网、不刷新）。
+  # 节点存在 secrets/cocoduck-nodes.age，解密后写到 providers/cocoduck-static.yaml。
+  # 不想要就改 false；真拿到新链接就把它改成 false 并恢复 http provider。
+  enableCocoduckStatic = true;
+
   cfgDir = "${config.xdg.configHome}/mihomo";
   runtimeDir = "\${XDG_RUNTIME_DIR:-/run/user/$(id -u)}";
   subsSecret = "${runtimeDir}/agenix/mihomo-subs";
+  nodesSecret = "${runtimeDir}/agenix/cocoduck-nodes";
 
   # 订阅无关的部分（端口 / DNS / 规则 …）由 nix 生成；
   # proxy-providers 和 proxy-groups 依赖订阅，交给 gen.jq 运行时补。
@@ -147,7 +153,7 @@
     tmp="$(mktemp -d)"
     trap 'rm -rf "$tmp"' EXIT
 
-    mkdir -p "${cfgDir}"
+    mkdir -p "${cfgDir}/providers"
 
     if [ -r "$subs" ]; then
       # 每行 key=url，转成 {"key": "url"}
@@ -163,7 +169,19 @@
       echo '{}' > "$tmp/subs.json"
     fi
 
-    jq --slurpfile subs "$tmp/subs.json" --argjson free ${if enableFreePool then "true" else "false"} \
+    # 静态节点（COCODUCK 备份）：agenix 解密出来的就是一份 providers 格式的 yaml
+    static=false
+    nodes="${nodesSecret}"
+    if [ "${if enableCocoduckStatic then "1" else "0"}" = 1 ] && [ -r "$nodes" ]; then
+      install -m 0600 "$nodes" "${cfgDir}/providers/cocoduck-static.yaml"
+      static=true
+    else
+      rm -f "${cfgDir}/providers/cocoduck-static.yaml"
+    fi
+
+    jq --slurpfile subs "$tmp/subs.json" \
+      --argjson free ${if enableFreePool then "true" else "false"} \
+      --argjson staticcocoduck "$static" \
       -f ${./gen.jq} ${baseConfig} > "$tmp/config.yaml"
     install -m 0600 "$tmp/config.yaml" "$cfg"
   '';
@@ -172,6 +190,8 @@ in {
 
   # 订阅地址：agenix 加密，解密到 $XDG_RUNTIME_DIR/agenix/mihomo-subs
   age.secrets.mihomo-subs.file = ../../../secrets/mihomo-subs.age;
+  # COCODUCK 静态节点（含 uuid，勿明文提交），解密到 $XDG_RUNTIME_DIR/agenix/cocoduck-nodes
+  age.secrets.cocoduck-nodes.file = ../../../secrets/cocoduck-nodes.age;
 
   # 面板是 store 里的只读目录，软链成 <cfgDir>/ui
   xdg.configFile."mihomo/ui".source = pkgs.metacubexd;

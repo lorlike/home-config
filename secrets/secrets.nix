@@ -14,4 +14,9 @@ in
     publicKeys = systems;
     armor = true;
   };
+  # COCODUCK 的静态节点备份（订阅链接已失效，含 uuid）
+  "cocoduck-nodes.age" = {
+    publicKeys = systems;
+    armor = true;
+  };
 }
