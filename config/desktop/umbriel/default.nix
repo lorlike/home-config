@@ -84,6 +84,10 @@ in {
     "systemd/user/umbriel.service".source = "${umbrielPkg}/share/systemd/user/umbriel.service";
     "systemd/user/umbriel-session.target".source = "${umbrielPkg}/share/systemd/user/umbriel-session.target";
     "systemd/user/umbriel-shutdown.target".source = "${umbrielPkg}/share/systemd/user/umbriel-shutdown.target";
+    # 屏幕共享/截图 portal 后端：dbus 服务文件里写了 SystemdService= 这个名字，
+    # 没有这个 unit 时 OBS/浏览器 的 ScreenCast 激活会失败。
+    "systemd/user/xdg-desktop-portal-umbriel.service".source =
+      "${pkgs.xdg-desktop-portal-umbriel}/lib/systemd/user/xdg-desktop-portal-umbriel.service";
   };
 
   # HM 默认会在激活时 start/restart 变动的用户单元，但 umbriel.service 属于当前
