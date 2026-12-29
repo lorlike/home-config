@@ -27,6 +27,15 @@ cat > /etc/modules-load.d/uniwill-laptop.conf <<'EOF'
 uniwill-laptop
 EOF
 
+echo "==> udev 规则：让 libinput 认出这个热键设备"
+# 「Uniwill WMI hotkeys」没有 EV_REP，udev 不给它 ID_INPUT_KEYBOARD，
+# libinput/Umbriel 就会忽略它的按键（哪怕 evtest 看得到）。
+cat > /etc/udev/rules.d/70-uniwill-hotkeys.rules <<'EOF'
+ACTION=="add|change", SUBSYSTEM=="input", ATTRS{name}=="Uniwill WMI hotkeys", ENV{ID_INPUT_KEYBOARD}="1"
+EOF
+udevadm control --reload
+udevadm trigger --action=change --sysname-match="event*" || true
+
 echo "==> 立即加载"
 modprobe uniwill-laptop force=1
 

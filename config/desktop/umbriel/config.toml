@@ -84,7 +84,7 @@ extent_presets = [0.55, 0.5, 0.667, 0.333]
 "Mod+Shift+Slash" = { action = "cheatsheet-toggle", repeat = false }
 "Mod+Ctrl+T" = { action = "spawn touchpad-toggle", repeat = false }
 "XF86TouchpadToggle" = { action = "spawn touchpad-toggle", repeat = false }
-"F14" = { action = "spawn perf-mode-toggle", repeat = false }
+"XF86Launch5" = { action = "spawn perf-mode-toggle", repeat = false }
 "Mod+Shift+X" = { action = "spawn noctalia msg session lock", repeat = false }
 "Mod+Ctrl+L" = { action = "spawn noctalia msg session lock", repeat = false }
 "Mod+Shift+Q" = { action = "spawn noctalia msg panel-toggle session", repeat = false }
