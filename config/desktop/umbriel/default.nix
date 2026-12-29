@@ -66,6 +66,11 @@ in {
     "systemd/user/umbriel-shutdown.target".source = "${umbrielPkg}/share/systemd/user/umbriel-shutdown.target";
   };
 
+  # HM 默认会在激活时 start/restart 变动的用户单元，但 umbriel.service 属于当前
+  # 图形会话，从会话内部重启它就是 TransactionIsDestructive（会把 graphical-session.target
+  # 停掉）。这些单元本来由会话启动时拉起，所以关掉自动 start/restart。
+  systemd.user.startServices = false;
+
   # 软链完让用户级 systemd 重新读取单元。
   # 激活阶段 PATH 里不一定有 systemctl，用绝对路径（否则这一步静默失败）。
   home.activation.umbrielUnitsReload = lib.hm.dag.entryAfter ["writeBoundary"] ''
