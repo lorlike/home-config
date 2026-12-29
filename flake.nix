@@ -16,7 +16,7 @@
     # Umbriel 合成器：官方仓库自带 homeModules（programs.umbriel）。
     # 直连 github（本机 IPv4 可达）；nixpkgs 跟随本 flake 固定版本避免重复求值。
     umbriel = {
-      url = "github:noctalia-dev/umbriel";
+      url = "git+https://gh-proxy.org/https://github.com/noctalia-dev/umbriel";
       inputs.nixpkgs.follows = "nixpkgs";
       # 该输入只被 nixosModules 使用，指向 nixpkgs 以避免额外拉取 github。
       inputs."xdg-desktop-portal-umbriel".follows = "nixpkgs";

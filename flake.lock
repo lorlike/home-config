@@ -127,17 +127,17 @@
         ]
       },
       "locked": {
-        "lastModified": 1798482517,
-        "narHash": "sha256-91sd74XwvybBweIVKtyDU8jn/c1OpHbHBMBT7CrRlgY=",
-        "owner": "noctalia-dev",
-        "repo": "umbriel",
-        "rev": "05a39b1cae45db85238517161f5b9d74ce2e5042",
-        "type": "github"
+        "lastModified": 1798568686,
+        "narHash": "sha256-dkTkEhn3RLpkyrfLgMUVi3Iv5R1vbFnpmRcpqTqkU/4=",
+        "ref": "refs/heads/main",
+        "rev": "c814d0f781f98e2b73071667b0cb4d591afb0484",
+        "revCount": 2146,
+        "type": "git",
+        "url": "https://gh-proxy.org/https://github.com/noctalia-dev/umbriel"
       },
       "original": {
-        "owner": "noctalia-dev",
-        "repo": "umbriel",
-        "type": "github"
+        "type": "git",
+        "url": "https://gh-proxy.org/https://github.com/noctalia-dev/umbriel"
       }
     }
   },
