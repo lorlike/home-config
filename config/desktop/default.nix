@@ -10,19 +10,15 @@
     ./session.nix
     ./proxy
     ./term
-    ./zed
     ./herdr-app
     ./peripherals
     ./umbriel # Umbriel + Noctalia（主会话）
-    ../cli # 桌面额外 CLI：uv / cachix / fastfetch / apacheHttpd ...
-    ../dev # mise / minikube / wrk / direnv
+    ../cli # 桌面额外 CLI：uv / fastfetch / lazyjj ...
+    ../dev # mise / wrk / direnv
   ];
 
   home.packages = with pkgs; [
-    niri # 旧会话保留做 fallback（迁移稳定后再删）
-    flameshot # 截图/标注，Qt6 + qtwayland
     nur.repos.lorlike.pigma # 网易云 TUI，但需要声卡
-    nur.repos.lorlike.arcana-world # TUI + TTS，链接 ALSA
     nerd-fonts."jetbrains-mono" # 终端/编辑器图标字体
   ];
 

@@ -41,7 +41,6 @@ in {
     wl-clipboard
     # 亮度/音量键的兜底 CLI（夜灯、外接屏等）
     brightnessctl
-    playerctl
     # 让 xdg-terminal-exec 这类通用入口也落到 kitty
     xdg-terminal-exec
     # polkit 认证代理：GUI 里的关机/重启要走 logind + polkit，

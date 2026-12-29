@@ -8,12 +8,8 @@
 }: {
   home.packages = with pkgs; [
     ragenix # agenix CLI（只有启用 age.secrets 的机器需要）
-    trashy # trash CLI，配合桌面回收站
     uv # Python 包管理
-    cachix # 推二进制缓存（桌面负责 push）
     lazyjj # jj 的 TUI
-    apacheHttpd # httpd
-    asciinema # 终端录制
     fastfetch # 系统信息展示
   ];
 }
