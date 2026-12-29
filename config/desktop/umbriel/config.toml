@@ -26,6 +26,11 @@ path = "~/Pictures/Screenshots/%Y-%m-%d_%H-%M-%S.png"
 save_to_file = true
 copy_to_clipboard = true
 
+# 光标空闲/打字时隐藏（替代 dwm 时代的 unclutter -idle 5）
+[input.cursor]
+hide_when_typing = true
+hide_timeout_ms = 3000
+
 [input.keyboard]
 layout = "us"
 # Caps Lock 键当 Ctrl 用（左 Ctrl 保持不变）。Caps Lock 状态改由
