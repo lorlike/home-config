@@ -12,6 +12,7 @@
 # start-umbriel，并先 source home-manager 的会话环境变量。
 set -euo pipefail
 
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 TARGET_USER="${SUDO_USER:-lorlike}"
 USER_HOME="$(getent passwd "$TARGET_USER" | cut -d: -f6)"
 START_UMBRIEL="$USER_HOME/.nix-profile/bin/start-umbriel"
@@ -63,6 +64,10 @@ vt = 1
 command = "/usr/bin/noctalia-greeter-session"
 user = "greeter"
 EOF
+
+echo "==> 安装 greeter.toml（NumLock / 键盘布局）"
+install -d -o greeter -g greeter -m 0750 /var/lib/noctalia-greeter
+install -o greeter -g greeter -m 0644 "$SCRIPT_DIR/greeter.toml" /var/lib/noctalia-greeter/greeter.toml
 
 echo "==> dwm 回退入口：tty2 保留 getty，tty1 交给 greetd"
 systemctl enable getty@tty2.service

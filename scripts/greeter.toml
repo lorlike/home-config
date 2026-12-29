@@ -1,0 +1,15 @@
+# Noctalia Greeter 的管理员配置
+# 安装到 /var/lib/noctalia-greeter/greeter.toml（属主 greeter）
+#
+# 优先级：本文件 > sync.toml（登录界面的选择 / Noctalia Sync）
+# 参考：https://docs.noctalia.dev/greeter/configuration
+#
+# 修改后需要让 greeter 重新启动（注销回到登录界面，或 systemctl restart greetd）。
+
+[keyboard]
+# 与 Umbriel 会话保持一致（config/desktop/umbriel/config.toml 的 [input.keyboard]）
+layout = "us"
+# 会话里做了 ctrl:swapcaps，登录界面也跟上，避免两处按键不一致
+options = "ctrl:swapcaps"
+# 登录界面默认打开 NumLock
+numlock = true
