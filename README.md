@@ -23,7 +23,6 @@ config/
     term/                 #   kitty
     herdr-app/            #   herdr 桌面 app 设置与主题
     proxy/                #   mihomo 配置生成
-    peripherals/          #   wifi shell 函数（NetworkManager）
 scripts/                  # 一次性系统脚本（greetd、PAM 修复、GC、nix 代理）
 secrets/                  # 按主机公钥加密的 agenix 密钥
 ```
@@ -38,6 +37,7 @@ secrets/                  # 按主机公钥加密的 agenix 密钥
   `config/desktop/umbriel/noctalia.toml`；改完跑 `home-manager switch` 即可，
   运行时可用 `umbriel msg config-reload` 热重载。
 * **回退**：`Ctrl+Alt+F2` 进 tty2 → `exec startx` → dwm（系统级 X11 工具仍保留）。
+* Wi-Fi / 蓝牙 / 音量 / 亮度都在 Noctalia 的 Control Center 里点选，不再需要 shell 脚本。
 
 ## 用法
 
@@ -58,7 +58,6 @@ home-manager switch --flake ~/.config/home-manager#lorlike-server
 | `targets.genericLinux.gpu` | ✅ | ❌（`mkForce false`） |
 | pigma（需声卡、ALSA） | ✅ | ❌ |
 | `exec startx`（tty 自动启动 X） | ✅ | ❌ |
-| `wifi` shell 函数 | ✅ | ❌ |
 | helix / yazi / git / mise 等 CLI | ✅ | ✅ |
 | jj / delta / zoxide | ✅ | ❌（`mkForce false`） |
 

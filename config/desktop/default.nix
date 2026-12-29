@@ -11,7 +11,6 @@
     ./proxy
     ./term
     ./herdr-app
-    ./peripherals
     ./umbriel # Umbriel + Noctalia（主会话）
     ../cli # 桌面额外 CLI：uv / fastfetch / lazyjj ...
     ../dev # mise / wrk / direnv
