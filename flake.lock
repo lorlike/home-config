@@ -5,11 +5,11 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1792507013,
-        "narHash": "sha256-8tKjSQajD3mUND1GaAuaWTcuyUpgcGsh5V+l4ibzC7U=",
+        "lastModified": 1795823210,
+        "narHash": "sha256-yPlK2RCDORlzdflKxIudPZ1fspEGTvHxrdUl54R1mOk=",
         "ref": "refs/heads/main",
-        "rev": "5e5b88a0c8e56f291a108c2fe9934054d9745b2e",
-        "revCount": 387,
+        "rev": "60b6a60f2503f93d131b74c2f7f8600dc6ffbb28",
+        "revCount": 388,
         "type": "git",
         "url": "https://gh-proxy.org/https://github.com/ryantm/agenix"
       },
@@ -46,11 +46,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1793979366,
-        "narHash": "sha256-7OoWDsYO9teiPxl0QdlS5lYE20Pue8/5mpscSL32FUA=",
+        "lastModified": 1798514847,
+        "narHash": "sha256-3JEi7V0iguDOFAt252uRymEme2RdtOt9zOkLywt3ktw=",
         "ref": "refs/heads/master",
-        "rev": "2c0c1f01521469cf0271180c453c79782d53c2f6",
-        "revCount": 7578,
+        "rev": "eb92f53d53ba13dfb5066c8441e845a808005fd5",
+        "revCount": 7723,
         "type": "git",
         "url": "https://gh-proxy.org/https://github.com/nix-community/home-manager"
       },
@@ -77,19 +77,14 @@
     },
     "nixpkgs_2": {
       "locked": {
-        "lastModified": 1794042290,
-        "narHash": "sha256-ziZn2PvCJE5JEEpqTdxXwJpPB+L3YqoCpTAMCzyaP3U=",
-        "ref": "nixos-unstable",
-        "rev": "f4a03c008967841f2a0b3cb7c436fc6fc31671f6",
-        "shallow": true,
-        "type": "git",
-        "url": "https://mirrors.tuna.tsinghua.edu.cn/git/nixpkgs.git"
+        "lastModified": 315532800,
+        "narHash": "sha256-9Dq2kXFTMP0NRAIMPKDtOyJBb7jVfp2XY1SnJJqWc7g=",
+        "type": "tarball",
+        "url": "https://mirrors.ustc.edu.cn/nix-channels/nixpkgs-unstable/nixexprs.tar.xz"
       },
       "original": {
-        "ref": "nixos-unstable",
-        "shallow": true,
-        "type": "git",
-        "url": "https://mirrors.tuna.tsinghua.edu.cn/git/nixpkgs.git"
+        "type": "tarball",
+        "url": "https://mirrors.ustc.edu.cn/nix-channels/nixpkgs-unstable/nixexprs.tar.xz"
       }
     },
     "nur": {
@@ -100,11 +95,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1794232302,
-        "narHash": "sha256-vqxB/LFRAVdpZNYXSlUZCknqmC/MKLGQ1gvRqomwAa0=",
+        "lastModified": 1798562973,
+        "narHash": "sha256-eZxu5bo1V9wkSI2XzFK2/fyU/mm85luFq1DWqQDo2qw=",
         "ref": "refs/heads/main",
-        "rev": "b9d68f1356a1b99cebfd382c73c88e4475a5ac57",
-        "revCount": 54008,
+        "rev": "3c148910d6b558e76e1be5a5c6d2a13ced764a63",
+        "revCount": 58355,
         "type": "git",
         "url": "https://gh-proxy.org/https://github.com/nix-community/NUR"
       },
