@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# 让 Uniwill/Tongfang 的 WMI 驱动的模式键在开机时自动生效。
+#
+#   sudo bash ~/.config/home-manager/scripts/setup-uniwill-driver.sh
+#
+# 这台 MECHREVO JiguangE (GM5AR0E) 不在 uniwill-laptop 的白名单里，需要 force=1。
+# 加载后：
+#   - 多出 input "Uniwill WMI hotkeys"（event 节点）→ 模式键发 KEY_F14
+#   - 多出 hwmon7 "uniwill"（风扇转速/温度，pwm 只读）
+#   - 键盘背光变成 LED uniwill:multicolor:kbd_backlight
+# 不加载则模式键没有事件，Umbriel 里绑的 F14 按了也不会触发。
+set -euo pipefail
+
+if [ "$(id -u)" != 0 ]; then
+  echo "需要 root：sudo bash $0" >&2
+  exit 1
+fi
+
+echo "==> /etc/modprobe.d/uniwill-laptop.conf"
+cat > /etc/modprobe.d/uniwill-laptop.conf <<'EOF'
+# MECHREVO GM5AR0E：DMI 不在 uniwill-laptop 白名单里，强制加载
+options uniwill-laptop force=1
+EOF
+
+echo "==> /etc/modules-load.d/uniwill-laptop.conf"
+cat > /etc/modules-load.d/uniwill-laptop.conf <<'EOF'
+uniwill-laptop
+EOF
+
+echo "==> 立即加载"
+modprobe uniwill-laptop force=1
+
+echo "==> 结果"
+ls /sys/devices/platform/INOU0000:00/input/ 2>/dev/null && echo "(hotkeys input 已就绪)"
+ls /sys/class/hwmon/ | while read h; do
+  n=$(cat "/sys/class/hwmon/$h/name" 2>/dev/null)
+  [ "$n" = uniwill ] && echo "hwmon: $h ($n)"
+done
+echo "完成。模式键（KEY_F14）现在由 Umbriel 绑定到 perf-mode-toggle。"

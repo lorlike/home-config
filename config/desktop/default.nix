@@ -12,6 +12,7 @@
     ./term
     ./herdr-app
     ./umbriel # Umbriel + Noctalia（主会话）
+    ./perf-mode.nix # 模式键 KEY_F14 → ppd 档位切换
     ../cli # 桌面额外 CLI：uv / fastfetch / lazyjj ...
     ../dev # mise / wrk / direnv
   ];
