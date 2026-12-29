@@ -33,6 +33,11 @@ echo "==> udev 规则：让 libinput 认出这个热键设备"
 cat > /etc/udev/rules.d/70-uniwill-hotkeys.rules <<'EOF'
 ACTION=="add|change", SUBSYSTEM=="input", ATTRS{name}=="Uniwill WMI hotkeys", ENV{ID_INPUT_KEYBOARD}="1"
 EOF
+# Super(Win) 键开关：驱动 probe 后默认是 0（禁用），开机时自动写回 1
+cat > /etc/udev/rules.d/71-uniwill-super-key.rules <<'EOF'
+SUBSYSTEM=="platform", KERNEL=="INOU0000:00", RUN+="/bin/sh -c 'echo 1 > /sys/devices/platform/INOU0000:00/super_key_enable'"
+EOF
+
 udevadm control --reload
 udevadm trigger --action=change --sysname-match="event*" || true
 
