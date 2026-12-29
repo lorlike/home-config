@@ -5,6 +5,13 @@
 # 从 dwm 迁移的键位取舍见 docs/dwm-to-niri-keymap.md（niri 版）与迁移报告。
 # 布局用 master：对得上 dwm 的 master-stack + mfact 心智。
 
+# 运行时覆盖层：由 touchpad-toggle 脚本写入（enabled = true/false），
+# 可选文件，不存在时会自动忽略并监听创建。
+[include]
+files = []
+[include.optional]
+files = ["runtime.toml"]
+
 [general]
 # Umbriel 在启动后跑一次，reload 不重跑。
 # noctalia = bar/launcher/通知/锁屏/OSD；fcitx5 = 原来的输入法守护进程。
@@ -69,6 +76,8 @@ extent_presets = [0.55, 0.5, 0.667, 0.333]
 # 会话
 "Mod+Q" = { action = "window-close", repeat = false }
 "Mod+Shift+Slash" = { action = "cheatsheet-toggle", repeat = false }
+"Mod+Shift+T" = { action = "spawn touchpad-toggle", repeat = false }
+"XF86TouchpadToggle" = { action = "spawn touchpad-toggle", repeat = false }
 "Mod+Shift+X" = { action = "spawn noctalia msg session lock", repeat = false }
 "Mod+Ctrl+L" = { action = "spawn noctalia msg session lock", repeat = false }
 "Mod+Shift+Q" = { action = "spawn noctalia msg panel-toggle session", repeat = false }
@@ -110,7 +119,7 @@ extent_presets = [0.55, 0.5, 0.667, 0.333]
 
 # 窗口状态 / 布局
 "Mod+T" = { action = "window-toggle-floating", repeat = false }
-"Mod+Shift+T" = { action = "window-focus-switch-floating", repeat = false }
+"Mod+Shift+V" = { action = "window-focus-switch-floating", repeat = false }
 "Mod+P" = { action = "window-toggle-pinned", repeat = false }
 "Mod+M" = { action = "window-toggle-maximize-to-edges", repeat = false }
 "Mod+F" = { action = "window-toggle-fullscreen", repeat = false }

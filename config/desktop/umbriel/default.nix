@@ -43,6 +43,27 @@ in {
     brightnessctl
     # 让 xdg-terminal-exec 这类通用入口也落到 kitty
     xdg-terminal-exec
+    # 触控板运行时开关：改 ~/.config/umbriel/runtime.toml 后热重载。
+    (writeShellScriptBin "touchpad-toggle" ''
+      state_dir="''${XDG_CONFIG_HOME:-$HOME/.config}/umbriel"
+      f="$state_dir/runtime.toml"
+      mkdir -p "$state_dir"
+      cur=true
+      [ -f "$f" ] && cur=$(sed -n 's/.*enabled *= *\(true\|false\).*/\1/p' "$f" | head -1)
+      [ -z "$cur" ] && cur=true
+      if [ "$cur" = "true" ]; then
+        enabled=false
+      else
+        enabled=true
+      fi
+      printf '[input.touchpad]\nenabled = %s\n' "$enabled" > "$f"
+      umbriel msg config-reload >/dev/null 2>&1 || true
+      if [ "$enabled" = true ]; then
+        noctalia msg notification-show "触控板" "已启用" || true
+      else
+        noctalia msg notification-show "触控板" "已禁用" || true
+      fi
+    '')
     # polkit 认证代理：GUI 里的关机/重启要走 logind + polkit，
     # 没有 agent 时认证无法交互 → Noctalia 的电源菜单点了没反应。
     (writeShellScriptBin "polkit-agent" ''
