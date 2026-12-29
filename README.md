@@ -5,27 +5,39 @@
 ## 目录结构
 
 ```
-home.nix                  # 跨主机共享：编辑器、版本控制、shell、CLI 工具
+home.nix                  # 跨主机共享：编辑器、版本控制、shell
 flake.nix                 # 暴露两个 homeConfiguration
 hosts/
   desktop.nix             # home.nix + config/desktop
-  server.nix              # 只有 home.nix
+  server.nix              # 只有 home.nix + 服务器专用裁剪
 config/
-  editor/                 # helix / nixvim（纯 CLI，两台机器共用）
+  editor/                 # helix（编辑）+ glow / mdcat（渲染）+ 最小 neovim 兜底
   vcs/                    # git / jj / delta
   shell/                  # zsh / fish / starship / zoxide / yazi
-  dev/                    # mise（+ zed 已移到 desktop）
+  dev/                    # mise / wrk / direnv
+  cli/                    # ragenix / uv / lazyjj / fastfetch
   desktop/                # ★ 只在有图形界面的机器上导入
-    default.nix           #   niri、字体、pigma、arcana-world、genericLinux.gpu
-    session.nix           #   tty1 登录时 exec startx
-    term/                 #   kitty / alacritty
-    zed/                  #   zed-editor
-    peripherals/          #   wifi / touchpad shell 函数（NetworkManager / xinput）
+    default.nix           #   pigma、Nerd Font、genericLinux.gpu
+    umbriel/              #   Umbriel 合成器 + Noctalia 壳（config.toml / noctalia.toml）
+    session.nix           #   tty1/tty2 自动 startx（dwm 回退）
+    term/                 #   kitty
+    herdr-app/            #   herdr 桌面 app 设置与主题
+    proxy/                #   mihomo 配置生成
+    peripherals/          #   wifi shell 函数（NetworkManager）
+scripts/                  # 一次性系统脚本（greetd、PAM 修复、GC、nix 代理）
 secrets/                  # 按主机公钥加密的 agenix 密钥
 ```
 
 判定规则很简单：**只要跑起来需要窗口、显卡、声卡、字体渲染或实体外设，就放
 `config/desktop/`。** 剩下的一律进 `home.nix` 及其 imports。
+
+## 桌面会话
+
+* 合成器 **Umbriel**，桌面壳 **Noctalia**，登录器 **Noctalia Greeter**（greetd）。
+* 配置在 `config/desktop/umbriel/config.toml`（键位/布局/规则）和
+  `config/desktop/umbriel/noctalia.toml`；改完跑 `home-manager switch` 即可，
+  运行时可用 `umbriel msg config-reload` 热重载。
+* **回退**：`Ctrl+Alt+F2` 进 tty2 → `exec startx` → dwm（系统级 X11 工具仍保留）。
 
 ## 用法
 
@@ -41,20 +53,14 @@ home-manager switch --flake ~/.config/home-manager#lorlike-server
 
 | 内容 | 桌面 | 服务器 |
 | --- | --- | --- |
-| niri / kitty / alacritty / zed-editor | ✅ | ❌ |
+| Umbriel / Noctalia / kitty | ✅ | ❌ |
 | Nerd Font 字体 | ✅ | ❌ |
-| `targets.genericLinux.gpu` | ✅ | ❌ |
-| pigma / arcana-world（需声卡、ALSA） | ✅ | ❌ |
-| `exec startx`（tty1 自动启动 X） | ✅ | ❌ |
-| `wifi` / `touchpad` shell 函数 | ✅ | ❌ |
-| nvim `wl-copy` 剪贴板 provider | ✅ | ❌（走 OSC52） |
-| nvim / helix / yazi / jj / mise / 各类 CLI | ✅ | ✅ |
-
-服务器端实际装出的包（`nix eval` 验证过）：apache-httpd、asciinema、cachix、
-delta、direnv、fastfetch、fish、fzf、git、helix、jujutsu、lazyjj、minikube、
-mise、nixvim、ragenix、sqlmux、starship、trashy、uv、wrk、yazi、zsh…
-没有 niri / kitty / alacritty / zed-editor / pigma / arcana-world / 字体 /
-non-nixos-gpu。
+| `targets.genericLinux.gpu` | ✅ | ❌（`mkForce false`） |
+| pigma（需声卡、ALSA） | ✅ | ❌ |
+| `exec startx`（tty 自动启动 X） | ✅ | ❌ |
+| `wifi` shell 函数 | ✅ | ❌ |
+| helix / yazi / git / mise 等 CLI | ✅ | ✅ |
+| jj / delta / zoxide | ✅ | ❌（`mkForce false`） |
 
 ## 服务器首次部署
 

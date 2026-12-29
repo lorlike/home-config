@@ -3,8 +3,7 @@
 # 裁剪依据（2026-12 统计 lorlike 的 fish_history + 当前运行进程）：
 #
 #   用过：fish / git / hx(helix) / ra(yazi) / pproxy / nix / home-manager
-#   没碰过：mise、minikube、uv、cachix、apacheHttpd、asciinema、fastfetch、
-#          wrk、direnv、trashy、ragenix、jj、lazyjj、delta、zoxide
+#   没碰过：mise、uv、fastfetch、wrk、direnv、ragenix、jj、lazyjj、delta、zoxide
 #
 # 服务器真实工作负载是 Docker 容器（bilibili-live-subscription、my-docker）
 # 加 cloudflared，node/bun 都跑在容器里，所以 mise 那 650 MB 完全没派上用场。

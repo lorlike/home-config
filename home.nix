@@ -7,9 +7,9 @@
 #   config/shell     fish / starship / zoxide / yazi
 #
 # 只在桌面用的东西不在这里：
-#   config/desktop   GUI、字体、终端、外设脚本、nixvim
-#   config/cli       桌面额外 CLI 工具（uv / cachix / fastfetch 等）
-#   config/dev       mise / minikube / wrk / direnv
+#   config/desktop   GUI、字体、终端、外设脚本
+#   config/cli       桌面额外 CLI 工具（uv / fastfetch 等）
+#   config/dev       mise / wrk / direnv
 #
 # hosts/server.nix 在此基础上再关掉 jj / delta / zoxide，并裁剪 helix 与 yazi。
 {

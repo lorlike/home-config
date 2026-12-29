@@ -17,7 +17,7 @@
         activate_aggressive = true;
         node.mirror_url = "https://npmmirror.com/mirrors/node/";
         url_replacements = {
-          "https://github.com/" = "https://ghfast.top/https://github.com/";
+          "https://github.com/" = "https://gh-proxy.org/https://github.com/";
         };
       };
     };
