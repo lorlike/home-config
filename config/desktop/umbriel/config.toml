@@ -76,7 +76,7 @@ extent_presets = [0.55, 0.5, 0.667, 0.333]
 # 会话
 "Mod+Q" = { action = "window-close", repeat = false }
 "Mod+Shift+Slash" = { action = "cheatsheet-toggle", repeat = false }
-"Mod+Shift+T" = { action = "spawn touchpad-toggle", repeat = false }
+"Mod+Ctrl+T" = { action = "spawn touchpad-toggle", repeat = false }
 "XF86TouchpadToggle" = { action = "spawn touchpad-toggle", repeat = false }
 "Mod+Shift+X" = { action = "spawn noctalia msg session lock", repeat = false }
 "Mod+Ctrl+L" = { action = "spawn noctalia msg session lock", repeat = false }
@@ -119,7 +119,7 @@ extent_presets = [0.55, 0.5, 0.667, 0.333]
 
 # 窗口状态 / 布局
 "Mod+T" = { action = "window-toggle-floating", repeat = false }
-"Mod+Shift+V" = { action = "window-focus-switch-floating", repeat = false }
+"Mod+Shift+T" = { action = "window-focus-switch-floating", repeat = false }
 "Mod+P" = { action = "window-toggle-pinned", repeat = false }
 "Mod+M" = { action = "window-toggle-maximize-to-edges", repeat = false }
 "Mod+F" = { action = "window-toggle-fullscreen", repeat = false }
