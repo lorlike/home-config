@@ -34,8 +34,14 @@ echo "==> 待删路径数（预演）"
 echo "==> 开始 GC（可能需要一两分钟）"
 "$NIX" store gc
 
+# GC 后剩下的都是活路径。optimise 会把不同 store 路径里内容相同的文件
+# 硬链接去重，多世代/多版本并存时通常还能再挤出 1-2 GB。
+echo "==> 硬链接去重（nix store optimise，可选但推荐）"
+"$NIX" store optimise || echo "optimise 跳过（失败不影响已完成的 GC）"
+
 echo "==> 回收后"
 df -h /nix | tail -1
 echo
-echo "完成。想进一步缩小可用世代数量："
-echo "  nix-env --delete-generations +10 -p ~/.local/state/nix/profiles/home-manager"
+echo "完成。想进一步缩小保留的世代数量（之后可再跑一次本脚本）："
+echo "  nix-env --delete-generations +3 -p ~/.local/state/nix/profiles/home-manager"
+echo "  nix-env --delete-generations +3 -p ~/.local/state/nix/profiles/profile"
