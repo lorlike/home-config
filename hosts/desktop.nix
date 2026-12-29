@@ -6,7 +6,6 @@
   imports = [
     ../home.nix
     ../config/desktop
-    ../config/editor/nixvim
   ];
 
   # agenix 的密钥按主机公钥加密，见 secrets/secrets.nix

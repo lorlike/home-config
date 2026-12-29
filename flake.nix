@@ -13,7 +13,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     agenix.url = "git+https://gh-proxy.org/https://github.com/ryantm/agenix";
-    nixvim.url = "git+https://gh-proxy.org/https://github.com/nix-community/nixvim";
     # Umbriel 合成器：官方仓库自带 homeModules（programs.umbriel）。
     # 直连 github（本机 IPv4 可达）；nixpkgs 跟随本 flake 固定版本避免重复求值。
     umbriel = {
@@ -30,7 +29,6 @@
       home-manager,
       agenix,
       nur,
-      nixvim,
       umbriel,
       ...
     }:
@@ -43,7 +41,6 @@
       commonModules = [
         nur.modules.homeManager.default
         agenix.homeManagerModules.default
-        nixvim.homeModules.nixvim
         umbriel.homeModules.default
       ];
 

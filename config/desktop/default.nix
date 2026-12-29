@@ -29,7 +29,4 @@
   # 配置 OpenGL / Vulkan 驱动路径（non-nixos-gpu）。纯 CLI 服务器上无意义。
   targets.genericLinux.gpu.enable = true;
 
-  # Neovim 的 +/* 寄存器接 Wayland 剪贴板（wl-clipboard）。
-  # 服务器上没有 Wayland session，SSH 下走 basic.nix 里的 OSC52 分支。
-  programs.nixvim.clipboard.providers.wl-copy.enable = true;
 }
