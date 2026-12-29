@@ -67,8 +67,9 @@ in {
   };
 
   # 软链完让用户级 systemd 重新读取单元。
+  # 激活阶段 PATH 里不一定有 systemctl，用绝对路径（否则这一步静默失败）。
   home.activation.umbrielUnitsReload = lib.hm.dag.entryAfter ["writeBoundary"] ''
-    $DRY_RUN_CMD systemctl --user daemon-reload || true
+    $DRY_RUN_CMD ${lib.getExe' pkgs.systemd "systemctl"} --user daemon-reload || true
   '';
 
   # Wayland 会话环境变量（start-umbriel 会把这些传给子进程）。

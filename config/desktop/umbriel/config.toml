@@ -69,6 +69,7 @@ extent_presets = [0.55, 0.5, 0.667, 0.333]
 
 # 会话
 "Mod+Q" = { action = "window-close", repeat = false }
+"Mod+Shift+Slash" = { action = "cheatsheet-toggle", repeat = false }
 "Mod+Shift+X" = { action = "spawn noctalia msg session lock", repeat = false }
 "Mod+Ctrl+L" = { action = "spawn noctalia msg session lock", repeat = false }
 "Mod+Shift+Q" = { action = "spawn noctalia msg panel-toggle session", repeat = false }
