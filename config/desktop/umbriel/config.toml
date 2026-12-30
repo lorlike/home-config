@@ -107,18 +107,16 @@ extent_presets = [0.55, 0.5, 0.667, 0.333]
 "XF86MonBrightnessUp" = { action = "spawn noctalia msg brightness-up", allow_when_locked = true }
 "XF86MonBrightnessDown" = { action = "spawn noctalia msg brightness-down", allow_when_locked = true }
 
-# 焦点：dwm 的 j/k 仍是上下；h/l 改成调 master 比例（= dwm 的 setmfact），
-# 主区<->副区 的左右焦点挪到 Mod+Shift+H/L。
+# 焦点：Mod+H/J/K/L 与方向键都是切换焦点（dwm 的 j/k + h/l 都用来切焦点）。
+# master 比例改用 Mod+Minus/Equal 微调、Mod+R/Mod+Space 循环预设。
 "Mod+Left" = "window-focus-left"
 "Mod+Down" = "window-focus-down"
 "Mod+Up" = "window-focus-up"
 "Mod+Right" = "window-focus-right"
 "Mod+J" = "window-focus-down"
 "Mod+K" = "window-focus-up"
-"Mod+H" = "window-modify-primary-extent -0.02"
-"Mod+L" = "window-modify-primary-extent +0.02"
-"Mod+Shift+H" = "window-focus-left"
-"Mod+Shift+L" = "window-focus-right"
+"Mod+H" = "window-focus-left"
+"Mod+L" = "window-focus-right"
 "Mod+F1" = "window-focus-next"
 "Mod+Shift+Left" = "column-move-left"
 "Mod+Shift+Down" = "window-move-down"
