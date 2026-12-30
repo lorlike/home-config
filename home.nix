@@ -28,5 +28,11 @@
   # 非 NixOS 主机（Arch / 服务器）靠它设置动态链接器与 XDG 搜索路径
   targets.genericLinux.enable = true;
 
+  # 不生成 man-db 缓存（每次加减包都要跑 mandb，实测 ~5s）。
+  # fish 模块会默认打开 programs.man.generateCaches，这里显式关掉；
+  # 系统自带的 man 不受影响。
+  programs.man.generateCaches = false;
+  manual.manpages.enable = false;
+
   programs.home-manager.enable = true;
 }
