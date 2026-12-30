@@ -164,7 +164,12 @@ extent_presets = [0.55, 0.5, 0.667, 0.333]
 "Mod+Shift+9" = "window-move-to-workspace --index 9"
 
 # Scratchpad（dwm 没有，白送）；Mod+Tab 用 dwm 的“上一个 tag”习惯先留空。
+# 注意：定义了 [keybinds] 会整体替换内置默认集，内置的 Mod+Space=scratchpad-toggle
+# 已被 master 比例循环占用，所以这里自己补一个显示/隐藏键；否则窗口一旦存进
+# scratchpad 就再也显示不出来，Mod+Ctrl+Space（只恢复“当前聚焦的 scratchpad 窗口”）
+# 也就永远没有作用对象。
 "Mod+Shift+Space" = { action = "window-move-to-scratchpad", repeat = false }
+"Mod+grave" = { action = "scratchpad-toggle", repeat = false }
 "Mod+Ctrl+Space" = { action = "window-restore-from-scratchpad", repeat = false }
 
 # ------------------------------------------------------------------------------
