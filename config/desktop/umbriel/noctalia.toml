@@ -10,6 +10,30 @@
 umbriel_overview_type_to_launch_enabled = true
 umbriel_overview_close_on_launch_enabled = true
 
+[bar]
+order = [ "default" ]
+
+[bar.default]
+# 默认 start 是 ["launcher", "wallpaper", "workspaces"]，这里去掉前两个图标；
+# launcher 仍可用 Mod+D / overview 打字打开，壁纸从壁纸面板切换。
+start = [ "workspaces" ]
+
+# 天气服务（数据来自 Open-Meteo，天气依赖下面的 [location] 解析坐标）
+[weather]
+enabled = true
+refresh_minutes = 30
+unit = "metric" # 摄氏度 / km/h
+effects = true # 桌面天气视觉特效
+
+# 天气/夜灯/主题自动日夜共用的位置来源
+[location]
+# 按当前出口 IP 自动定位（会经 noctalia.dev 解析，换网络/VPN 可能漂移）；
+# 想固定位置就改回 auto_locate = false 并填 address 或 latitude/longitude。
+auto_locate = true
+# address = "Shenzhen, Guangdong"
+# latitude = 22.5455
+# longitude = 114.0683
+
 [theme]
 mode = "dark"
 source = "builtin"
