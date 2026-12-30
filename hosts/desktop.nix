@@ -12,7 +12,7 @@
   age.secrets.apikey.file = ../secrets/apikey.age;
 
   # herdr-core：持久终端 / agent 后端；herdr-desktop：桌面 app（herdr-app）。
-  # 不装 pkgs.herdr：系统已有 /usr/bin/herdr 0.9.5，避免 PATH 遮蔽。
+  # 不装 pkgs.herdr：TUI 版已弃用，只用桌面这套。
   home.packages = with pkgs; [
     herdr-core
     # nixpkgs 的 herdr-desktop 漏了 zstd，zstd-sys 找不到 libzstd；这里补上
