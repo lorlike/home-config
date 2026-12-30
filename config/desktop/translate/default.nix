@@ -1,11 +1,14 @@
-# 离线整句中英互译：Argos 的 OPUS-MT 模型（zh_en / en_zh 1.9）+ ctranslate2
-# 直接推理。不装 argostranslate 完整依赖（stanza/spacy/torch 要几个 GB），
-# 只拉 ctranslate2 + sentencepiece + tkinter（~640MB 解包）。
+# 中英互译：优先直连 MyMemory 在线翻译（3 秒内无结果就放弃），
+# 超时/失败则回退本地 QuickMT 200M 模型（CTranslate2 int8，CC-BY-4.0，
+# FLORES zh-en BLEU 30.0 vs OPUS-MT 22.99；en-zh chrF2 35.22 vs 29.20）。
+# 只用 ctranslate2 + sentencepiece + tkinter，不装 argostranslate 的重依赖。
 #
-#   fy                       打开 Tk 翻译窗口
+#   fy                       终端 TUI（Enter 翻译，Tab 切方向，Ctrl+Y 复制）
 #   fy "句子"                命令行翻译（自动判断中/英）
 #   echo "句子" | fy         管道输入
-#   fy --html "句子"         输出 HTML 片段，给 GoldenDict Program 词典用
+#   fy --local "句子"        只用本地模型，不试在线
+#   fy --gui                 Tk 图形窗口
+#   trans-popup              单例弹窗 toggle：未开则 spawn-floating kitty + fy，已开则关掉
 {
   pkgs,
   lib,
@@ -13,26 +16,63 @@
   ...
 }:
 let
-  zhEnSrc = pkgs.fetchurl {
-    url = "https://argos-net.com/v1/translate-zh_en-1_9.argosmodel";
-    hash = "sha256-YuevWjpItTDke3s+XHjC3nkHPs2BV1DSvzqzW0pn2i0=";
-  };
-  enZhSrc = pkgs.fetchurl {
-    url = "https://argos-net.com/v1/translate-en_zh-1_9.argosmodel";
-    hash = "sha256-Qz58TwNNh/viNTFh4F8YZG15mUUvgBpOHwN4UiuYUKs=";
+  # QuickMT 200M（value-productions 的 int8 CTranslate2 转换版）：
+  #   https://huggingface.co/value-productions/quickmt-zh-en-int8
+  #   https://huggingface.co/value-productions/quickmt-en-zh-int8
+  quickmtConfig = pkgs.fetchurl {
+    url = "https://hf-mirror.com/value-productions/quickmt-zh-en-int8/resolve/main/config.json";
+    hash = "sha256-Zu3F1YzrgSpBtLeESXAB+BXDVACIT0CYSxneKeG8PWk=";
   };
 
-  mkModel = dirName: src: pkgs.runCommand "argos-model-${dirName}-1.9" {
-    nativeBuildInputs = [ pkgs.unzip ];
-  } ''
+  zhEnModel = pkgs.runCommand "quickmt-zh-en-int8" { } ''
     mkdir -p $out
-    unzip -q ${src} -d tmp
-    mv tmp/translate-${dirName}-1_9/* $out/
-    rm -rf $out/stanza $out/README.md
+    cp ${pkgs.fetchurl {
+      url = "https://hf-mirror.com/value-productions/quickmt-zh-en-int8/resolve/main/model.bin";
+      hash = "sha256-DS/r13BzihS/rQZOvMw4ppBhXr7Cmt+HcTKk5hNx2+A=";
+    }} $out/model.bin
+    cp ${quickmtConfig} $out/config.json
+    cp ${pkgs.fetchurl {
+      url = "https://hf-mirror.com/value-productions/quickmt-zh-en-int8/resolve/main/src.spm.model";
+      hash = "sha256-VhWdw6hgeAXw4/LPTJHzfuIh6R+4JOuzYmItIhhYcss=";
+    }} $out/src.spm.model
+    cp ${pkgs.fetchurl {
+      url = "https://hf-mirror.com/value-productions/quickmt-zh-en-int8/resolve/main/tgt.spm.model";
+      hash = "sha256-wj3Bqma3uYJj2oZxN6frQdXkVzmE+xAMCylfMBA4GCM=";
+    }} $out/tgt.spm.model
+    cp ${pkgs.fetchurl {
+      url = "https://hf-mirror.com/value-productions/quickmt-zh-en-int8/resolve/main/source_vocabulary.json";
+      hash = "sha256-9TX1e72zBgJ+nrvo2KQan507lGUnnJA7Qt5+UBhq1SI=";
+    }} $out/source_vocabulary.json
+    cp ${pkgs.fetchurl {
+      url = "https://hf-mirror.com/value-productions/quickmt-zh-en-int8/resolve/main/target_vocabulary.json";
+      hash = "sha256-V4z8a0T44iqFVqGUh628Wzk17PqtMQvC3XmtK5PFufM=";
+    }} $out/target_vocabulary.json
   '';
 
-  zhEnModel = mkModel "zh_en" zhEnSrc;
-  enZhModel = mkModel "en_zh" enZhSrc;
+  enZhModel = pkgs.runCommand "quickmt-en-zh-int8" { } ''
+    mkdir -p $out
+    cp ${pkgs.fetchurl {
+      url = "https://hf-mirror.com/value-productions/quickmt-en-zh-int8/resolve/main/model.bin";
+      hash = "sha256-3lXtZ3Eq7W/+P/I8Pn0QFWY73mE+xFNumh1tV+R9/p4=";
+    }} $out/model.bin
+    cp ${quickmtConfig} $out/config.json
+    cp ${pkgs.fetchurl {
+      url = "https://hf-mirror.com/value-productions/quickmt-en-zh-int8/resolve/main/src.spm.model";
+      hash = "sha256-w3Px14dTMTsNvDNwWL+EUOH91v5mKknglBr/zkTsFMU=";
+    }} $out/src.spm.model
+    cp ${pkgs.fetchurl {
+      url = "https://hf-mirror.com/value-productions/quickmt-en-zh-int8/resolve/main/tgt.spm.model";
+      hash = "sha256-I9A9Vi/D+P5X5JfawOzkgnwlRnWoDBA/xLtAQGOM62c=";
+    }} $out/tgt.spm.model
+    cp ${pkgs.fetchurl {
+      url = "https://hf-mirror.com/value-productions/quickmt-en-zh-int8/resolve/main/source_vocabulary.json";
+      hash = "sha256-PAs2hjnvZ6N0845XL+WgywAfwOyZ8WeHBlJYvlkXmhA=";
+    }} $out/source_vocabulary.json
+    cp ${pkgs.fetchurl {
+      url = "https://hf-mirror.com/value-productions/quickmt-en-zh-int8/resolve/main/target_vocabulary.json";
+      hash = "sha256-o+8EAm5DQrfMyI3s7Nzd28oINbCHrC56mlSwjAH/bZ8=";
+    }} $out/target_vocabulary.json
+  '';
 
   pythonEnv = pkgs.python3.withPackages (ps: [
     ps.ctranslate2
@@ -46,11 +86,61 @@ let
       --replace-fail "@EN_ZH_MODEL@" "${enZhModel}"
     chmod +x $out
   '';
+  # 单例弹窗：已有 offline-translate 窗口就关掉它（toggle），没有才起一个新的。
+  # flock 串行化 + 启动后等窗口出现，避免连按两次时重复开窗。
+  popup = pkgs.writeShellScriptBin "trans-popup" ''
+    set -euo pipefail
+    export XDG_RUNTIME_DIR="''${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+    umbriel="${config.home.homeDirectory}/.nix-profile/bin/umbriel"
+    lock="$XDG_RUNTIME_DIR/trans-popup.lock"
+    exec 9>"$lock"
+    ${pkgs.util-linux}/bin/flock 9
+
+    find_win() {
+      "$umbriel" windows --json 2>/dev/null \
+        | ${pkgs.jq}/bin/jq -r '.[] | select(.app_id == "offline-translate") | .id' \
+        | head -n 1 || true
+    }
+
+    win="$(find_win)"
+    if [ -n "$win" ]; then
+      "$umbriel" msg window-close "$win" >/dev/null 2>&1 || true
+      exit 0
+    fi
+
+    "$umbriel" msg spawn-floating "kitty --app-id offline-translate --title 离线翻译 fy" >/dev/null 2>&1 || true
+
+    # 等窗口映射后再释放锁，否则连按两次时第二次会抢在窗口出现前又开一个。
+    for ((i = 0; i < 50; i++)); do
+      ${pkgs.coreutils}/bin/sleep 0.1
+      win="$(find_win)"
+      if [ -n "$win" ]; then
+        break
+      fi
+    done
+
+    # 只给这个弹窗把 fcitx5 切到激活态（rime），不影响其他窗口。
+    # 全局 ActiveByDefault 保持 False（新窗口默认 us），这里针对弹窗当前焦点上下文
+    # 调用 fcitx5-remote -o，让 Shift 中英切换和中文输入直接可用。
+    if [ -n "$win" ] && [ -x /usr/sbin/fcitx5-remote ]; then
+      for ((i = 0; i < 20; i++)); do
+        focused=$("$umbriel" windows --json 2>/dev/null \
+          | ${pkgs.jq}/bin/jq -r '.[] | select(.app_id == "offline-translate") | .focused' \
+          | head -n 1 || true)
+        if [ "$focused" = "true" ]; then
+          break
+        fi
+        ${pkgs.coreutils}/bin/sleep 0.1
+      done
+      /usr/sbin/fcitx5-remote -o >/dev/null 2>&1 || true
+    fi
+  '';
 in {
   home.packages = [
     (pkgs.writeShellScriptBin "fy" ''
       exec ${pythonEnv}/bin/python3 ${translatePy} "$@"
     '')
+    popup
   ];
 
   xdg.dataFile."applications/offline-translate.desktop".text = ''

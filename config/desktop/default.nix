@@ -11,6 +11,7 @@
     ./proxy
     ./term
     ./herdr-app
+    ./translate # 离线整句中英互译：Argos 模型 + TUI / Tk 窗口 / fy CLI
     ./umbriel # Umbriel + Noctalia（主会话）
     ./perf-mode.nix # 模式键 KEY_F14 → ppd 档位切换
     ../cli # 桌面额外 CLI：uv / fastfetch / lazyjj ...

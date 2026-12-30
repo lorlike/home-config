@@ -1,25 +1,38 @@
 #!/usr/bin/env python3
-"""离线中英互译：ctranslate2 + sentencepiece 直接跑 Argos 的 OPUS-MT 模型。
+"""中英互译：优先直连 MyMemory 在线翻译（3 秒内无结果就放弃），
+否则 / 超时则回退本地 Argos OPUS-MT 模型（CTranslate2 推理，完全离线）。
 
-不带参数启动时打开 Tk 小窗口；带文本或管道输入时走命令行：
+不带参数在终端里启动时打开 curses TUI；带文本或管道输入时走命令行：
 
+  fy                           TUI（终端界面，Tab 切方向，Ctrl+Y 复制）
+  fy --gui                     打开 Tk 图形窗口
   fy "今天天气不错"            # 中→英
   fy "It's a nice day."        # 英→中
   echo "你好" | fy
   fy -f en "hello world"       # 强制方向
-  fy --html "句子"             # 供 GoldenDict Program 词典调用
+  fy --local "..."             只用本地模型，不试在线
 """
 import html
+import http.client
+import json
 import os
 import re
 import sys
+import threading
 import time
+import urllib.parse
+import urllib.request
 
 ZH_EN_DIR = "@ZH_EN_MODEL@"
 EN_ZH_DIR = "@EN_ZH_MODEL@"
 
+# 在线翻译：MyMemory 免费接口（直连，不走代理），3 秒拿不到结果就回退本地。
+ONLINE_TIMEOUT = 3.0
+MYMEMORY_URL = "https://api.mymemory.translated.net/get"
+MYMEMORY_MAX_CHARS = 450
+FORCE_LOCAL = os.environ.get("FY_OFFLINE", "") in ("1", "true", "yes")
+
 CJK_RE = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]")
-SINGLE_EN_WORD_RE = re.compile(r"[A-Za-z][A-Za-z'’-]*")
 
 _CACHE = {}
 
@@ -46,9 +59,10 @@ def _load(src):
         import sentencepiece as spm
 
         base = ZH_EN_DIR if src == "zh" else EN_ZH_DIR
-        sp = spm.SentencePieceProcessor(model_file=os.path.join(base, "sentencepiece.model"))
-        tr = ctranslate2.Translator(os.path.join(base, "model"), device="cpu", compute_type="auto")
-        _CACHE[src] = (sp, tr)
+        src_sp = spm.SentencePieceProcessor(model_file=os.path.join(base, "src.spm.model"))
+        tgt_sp = spm.SentencePieceProcessor(model_file=os.path.join(base, "tgt.spm.model"))
+        tr = ctranslate2.Translator(base, device="cpu", compute_type="auto")
+        _CACHE[src] = (src_sp, tgt_sp, tr)
     return _CACHE[src]
 
 
@@ -92,13 +106,135 @@ def normalize_zh_punctuation(text):
     return text
 
 
-def translate(text, src=None):
-    text = text.strip()
-    if not text:
-        return "", src or "zh"
-    if src is None:
-        src = detect_direction(text)
-    sp, tr = _load(src)
+_MM_CONN = None
+_MM_LOCK = threading.Lock()
+
+
+def _mymemory_parse(data):
+    status = data.get("responseStatus")
+    result = data.get("responseData") or {}
+    translated = result.get("translatedText")
+    if str(status) != "200" or not isinstance(translated, str) or not translated.strip():
+        return None
+    if "MYMEMORY WARNING" in translated.upper() or "QUERY LENGTH LIMIT" in translated.upper():
+        return None
+    return html.unescape(translated).strip()
+
+
+def _mymemory_request(chunk, pair):
+    global _MM_CONN
+    query = urllib.parse.urlencode({"q": chunk, "langpair": pair})
+    path = f"/get?{query}"
+    headers = {"User-Agent": "Mozilla/5.0", "Connection": "keep-alive"}
+
+    def do_request(conn):
+        conn.request("GET", path, headers=headers)
+        resp = conn.getresponse()
+        body = resp.read()
+        if resp.status != 200:
+            raise RuntimeError(f"http {resp.status}")
+        return json.loads(body.decode("utf-8"))
+
+    # 复用同一条 HTTPS 连接，省掉每次请求的 DNS/TLS 握手（直连，不走代理）。
+    if _MM_LOCK.acquire(timeout=0.2):
+        try:
+            conn = _MM_CONN or http.client.HTTPSConnection(
+                "api.mymemory.translated.net", timeout=ONLINE_TIMEOUT
+            )
+            try:
+                data = do_request(conn)
+                _MM_CONN = conn
+            except Exception:
+                try:
+                    conn.close()
+                except Exception:
+                    pass
+                _MM_CONN = None
+                raise
+        finally:
+            _MM_LOCK.release()
+    else:
+        conn = http.client.HTTPSConnection("api.mymemory.translated.net", timeout=ONLINE_TIMEOUT)
+        try:
+            data = do_request(conn)
+        finally:
+            try:
+                conn.close()
+            except Exception:
+                pass
+    return _mymemory_parse(data)
+
+
+def _mymemory_chunks(text):
+    """MyMemory 单次请求上限 500 字符；按段落/句子拆到 <=450 字符。"""
+    if len(text) <= MYMEMORY_MAX_CHARS:
+        return [text]
+    chunks = []
+    for paragraph in text.splitlines():
+        paragraph = paragraph.strip()
+        if not paragraph:
+            continue
+        pieces = []
+        for sentence in re.split(r"(?<=[。！？.!?])\s*", paragraph):
+            sentence = sentence.strip()
+            if not sentence:
+                continue
+            while len(sentence) > MYMEMORY_MAX_CHARS:
+                pieces.append(sentence[:MYMEMORY_MAX_CHARS])
+                sentence = sentence[MYMEMORY_MAX_CHARS:]
+            if sentence:
+                pieces.append(sentence)
+        buf = ""
+        for piece in pieces:
+            sep = "" if CJK_RE.search(buf or piece) else " "
+            if not buf:
+                buf = piece
+            elif len(buf) + len(sep) + len(piece) <= MYMEMORY_MAX_CHARS:
+                buf += sep + piece
+            else:
+                chunks.append(buf)
+                buf = piece
+        if buf:
+            chunks.append(buf)
+    return chunks
+
+
+def _translate_online(text, src):
+    """直连 MyMemory；整体 3 秒超时/出错/无结果返回 None。"""
+    pair = "zh-CN|en" if src == "zh" else "en|zh-CN"
+    result = {}
+
+    def worker():
+        try:
+            parts = []
+            for chunk in _mymemory_chunks(text):
+                translated = _mymemory_request(chunk, pair)
+                if translated is None:
+                    result["text"] = None
+                    return
+                parts.append(translated)
+            if len(parts) == 1:
+                joined = parts[0]
+            elif src == "zh":
+                joined = " ".join(parts)
+            else:
+                joined = "".join(parts)
+            if src == "en":
+                joined = normalize_zh_punctuation(joined)
+            result["text"] = joined
+        except Exception:  # noqa: BLE001
+            result["text"] = None
+
+    thread = threading.Thread(target=worker, daemon=True)
+    thread.start()
+    thread.join(ONLINE_TIMEOUT)
+    if thread.is_alive():
+        return None
+    return result.get("text")
+
+
+def _translate_local(text, src):
+    sp_src, sp_tgt, tr = _load(src)
 
     dst_paragraphs = []
     for paragraph in (p.strip() for p in text.splitlines()):
@@ -107,19 +243,17 @@ def translate(text, src=None):
         sentences = split_sentences(paragraph)
         if not sentences:
             continue
-        tokens = [sp.encode(s, out_type=str) for s in sentences]
+        tokens = [sp_src.encode(s, out_type=str) for s in sentences]
         results = tr.translate_batch(
             tokens,
-            beam_size=4,
+            beam_size=5,
             num_hypotheses=1,
-            length_penalty=0.2,
             replace_unknowns=True,
             return_scores=False,
         )
         translated = []
         for res in results:
-            dec = sp.decode_pieces(res.hypotheses[0]).replace("▁", " ").replace("_", " ")
-            dec = dec.strip()
+            dec = sp_tgt.decode_pieces(res.hypotheses[0]).strip()
             if dec:
                 translated.append(dec)
         sep = "" if src == "en" else " "
@@ -128,15 +262,32 @@ def translate(text, src=None):
             paragraph_out = normalize_zh_punctuation(paragraph_out)
         dst_paragraphs.append(paragraph_out)
 
-    return "\n".join(dst_paragraphs), src
+    return "\n".join(dst_paragraphs)
+
+
+def translate(text, src=None, force_local=None):
+    """返回 (译文, 源语言, 引擎)；引擎为 online 或 local。"""
+    text = text.strip()
+    if not text:
+        return "", src or "zh", "local"
+    if src is None:
+        src = detect_direction(text)
+    if force_local is None:
+        force_local = FORCE_LOCAL
+    if not force_local:
+        online = _translate_online(text, src)
+        if online is not None:
+            return online, src, "online"
+    return _translate_local(text, src), src, "local"
 
 
 USAGE = """用法:
-  fy                       打开翻译窗口
+  fy                       TUI 翻译界面（终端里）
+  fy --gui                 打开 Tk 图形窗口
   fy <文本...>             自动判断中/英并翻译
   fy -f zh|en <文本>       指定源语言
   fy -t zh|en <文本>       指定目标语言
-  fy --html <文本>         输出 HTML（GoldenDict Program 词典用）
+  fy --local <文本>        只用本地模型（不试在线）
   echo <文本> | fy         从标准输入翻译
 """
 
@@ -208,7 +359,7 @@ def run_gui():
         root.update_idletasks()
         t0 = time.perf_counter()
         try:
-            out, used = translate(text, src)
+            out, used, engine = translate(text, src)
         except Exception as exc:  # noqa: BLE001
             status_var.set(f"出错: {exc}")
             return "break"
@@ -217,7 +368,10 @@ def run_gui():
         dst_text.delete("1.0", "end")
         dst_text.insert("1.0", out)
         dst_text.configure(state="disabled")
-        status_var.set(f"{'中 → 英' if used == 'zh' else '英 → 中'} · {dt:.0f} ms · Ctrl+Enter 翻译")
+        engine_label = "在线" if engine == "online" else "本地"
+        status_var.set(
+            f"{engine_label} · {'中 → 英' if used == 'zh' else '英 → 中'} · {dt:.0f} ms · Ctrl+Enter 翻译"
+        )
         return "break"
 
     def do_copy():
@@ -246,12 +400,176 @@ def run_gui():
     root.mainloop()
 
 
+def run_tui():
+    import curses
+    import locale
+    import subprocess
+    import unicodedata
+
+    try:
+        locale.setlocale(locale.LC_ALL, "")
+    except locale.Error:
+        pass
+    os.environ.setdefault("ESCDELAY", "25")
+
+    modes = ["自动", "中 → 英", "英 → 中"]
+
+    def char_width(ch):
+        if unicodedata.combining(ch):
+            return 0
+        return 2 if unicodedata.east_asian_width(ch) in ("W", "F") else 1
+
+    def disp_width(text):
+        return sum(char_width(ch) for ch in text)
+
+    def fit(text, maxw):
+        out, w = [], 0
+        for ch in text:
+            cw = char_width(ch)
+            if w + cw > maxw:
+                break
+            out.append(ch)
+            w += cw
+        return "".join(out)
+
+    def wrap(text, maxw):
+        lines = []
+        for raw_line in text.splitlines() or [""]:
+            line, w = "", 0
+            for ch in raw_line:
+                cw = char_width(ch)
+                if w + cw > maxw and line:
+                    lines.append(line)
+                    line, w = "", 0
+                line += ch
+                w += cw
+            lines.append(line)
+        return lines
+
+    def main(stdscr):
+        curses.curs_set(1)
+        stdscr.keypad(True)
+        try:
+            curses.use_default_colors()
+        except curses.error:
+            pass
+        curses.init_pair(1, curses.COLOR_CYAN, -1)
+        curses.init_pair(2, curses.COLOR_GREEN, -1)
+        curses.init_pair(3, curses.COLOR_BLACK, curses.COLOR_WHITE)
+        curses.init_pair(4, curses.COLOR_YELLOW, -1)
+
+        base_hint = "Enter 翻译 · Tab 切方向 · Ctrl+Y 复制译文 · PgUp/PgDn 翻历史 · Esc 退出"
+        state = {
+            "mode": 0,
+            "history": [],
+            "input": "",
+            "status": base_hint,
+            "scroll": 0,
+            "last": "",
+        }
+
+        def draw():
+            stdscr.erase()
+            h, w = stdscr.getmaxyx()
+            if h < 5 or w < 20:
+                return
+            title = f" 离线翻译 · Argos   方向: {modes[state['mode']]} "
+            stdscr.addstr(0, 0, fit(title.ljust(w - 1), w - 1), curses.color_pair(3) | curses.A_BOLD)
+
+            hist_lines = []
+            for src_text, translated, _used in state["history"]:
+                for line in wrap("你  " + src_text, w - 2):
+                    hist_lines.append((line, curses.color_pair(2)))
+                for line in wrap("译  " + translated, w - 2):
+                    hist_lines.append((line, 0))
+                hist_lines.append(("", 0))
+
+            view_h = h - 3
+            max_scroll = max(0, len(hist_lines) - view_h)
+            if state["scroll"] > max_scroll:
+                state["scroll"] = max_scroll
+            end = len(hist_lines) - state["scroll"]
+            start = max(0, end - view_h)
+            for idx, (line, attr) in enumerate(hist_lines[start:end]):
+                stdscr.addstr(1 + idx, 0, line, attr)
+
+            prompt = "> "
+            stdscr.addstr(h - 2, 0, fit(prompt + state["input"], w - 1), curses.color_pair(1) | curses.A_BOLD)
+            cursor_x = min(w - 2, disp_width(prompt + state["input"]))
+            stdscr.addstr(h - 1, 0, fit(state["status"], w - 1), curses.color_pair(4))
+            stdscr.move(h - 2, cursor_x)
+            stdscr.refresh()
+
+        while True:
+            draw()
+            try:
+                ch = stdscr.get_wch()
+            except curses.error:
+                continue
+            except KeyboardInterrupt:
+                break
+
+            if ch == curses.KEY_RESIZE:
+                continue
+            if ch in (curses.KEY_ENTER, "\n", "\r", 10, 13):
+                text = state["input"].strip()
+                if not text:
+                    continue
+                src = None if state["mode"] == 0 else ("zh" if state["mode"] == 1 else "en")
+                state["status"] = "翻译中…"
+                draw()
+                t0 = time.perf_counter()
+                try:
+                    out, used, engine = translate(text, src)
+                except Exception as exc:  # noqa: BLE001
+                    state["status"] = f"出错: {exc}"
+                    continue
+                dt = (time.perf_counter() - t0) * 1000
+                state["history"].append((text, out, used))
+                state["last"] = out
+                state["input"] = ""
+                state["scroll"] = 0
+                label = "中 → 英" if used == "zh" else "英 → 中"
+                engine_label = "在线" if engine == "online" else "本地"
+                state["status"] = f"{engine_label} · {label} · {dt:.0f} ms · {base_hint}"
+            elif ch == "\t":
+                state["mode"] = (state["mode"] + 1) % len(modes)
+                state["status"] = f"方向: {modes[state['mode']]} · {base_hint}"
+            elif ch in ("\x1b", 27):
+                break
+            elif ch == "\x03":
+                break
+            elif ch == "\x15":  # Ctrl+U
+                state["input"] = ""
+            elif ch == "\x19":  # Ctrl+Y
+                if state["last"]:
+                    try:
+                        subprocess.run(["wl-copy"], input=state["last"].encode(), check=False)
+                        state["status"] = "已复制最近一条译文到剪贴板"
+                    except Exception as exc:  # noqa: BLE001
+                        state["status"] = f"复制失败: {exc}"
+            elif ch in (curses.KEY_BACKSPACE, "\b", 127, 8):
+                state["input"] = state["input"][:-1]
+            elif ch == curses.KEY_PPAGE:
+                state["scroll"] += max(1, (h - 4) // 2)
+            elif ch == curses.KEY_NPAGE:
+                state["scroll"] = max(0, state["scroll"] - max(1, (h - 4) // 2))
+            elif isinstance(ch, str) and ch.isprintable():
+                state["input"] += ch
+        return state["last"]
+
+    last = curses.wrapper(main)
+    if last:
+        print(last)
+
+
 def main():
+    global FORCE_LOCAL
     args = sys.argv[1:]
     force_gui = False
+    force_tui = False
     from_lang = None
     to_lang = None
-    as_html = False
     text_parts = []
     i = 0
     while i < len(args):
@@ -261,6 +579,10 @@ def main():
             return 0
         if a == "--gui":
             force_gui = True
+        elif a == "--tui":
+            force_tui = True
+        elif a == "--local":
+            FORCE_LOCAL = True
         elif a in ("-f", "--from"):
             i += 1
             if i >= len(args):
@@ -271,10 +593,8 @@ def main():
             if i >= len(args):
                 raise SystemExit("缺少 -t 的语言")
             to_lang = normalize_lang(args[i])
-        elif a == "--html":
-            as_html = True
         elif a in ("-v", "--version"):
-            print("offline translator (Argos zh_en/en_zh 1.9)")
+            print("translator (google-via-proxy + local Argos zh_en/en_zh 1.9)")
             return 0
         elif a == "--":
             text_parts.extend(args[i + 1 :])
@@ -288,27 +608,17 @@ def main():
         src = "en" if to_lang == "zh" else "zh"
 
     text = " ".join(text_parts).strip()
-    if not text and not force_gui and not sys.stdin.isatty():
+    if not text and not force_gui and not force_tui and not sys.stdin.isatty():
         text = sys.stdin.read().strip()
-    if force_gui or (not text):
+    if force_gui:
         run_gui()
         return 0
-
-    # GoldenDict 的 Program 词典对单个英文单词不调用模型，交给 ECDICT 词典。
-    if as_html and SINGLE_EN_WORD_RE.fullmatch(text):
+    if force_tui or (not text):
+        run_tui()
         return 0
 
-    out, used = translate(text, src)
-    if as_html:
-        label = "中 → 英" if used == "zh" else "英 → 中"
-        escaped = html.escape(out).replace("\n", "<br>")
-        print(
-            "<div class=\"argos-translate\">"
-            f"<span style=\"color:gray;font-size:small\">离线翻译 · {label}</span>"
-            f"<div style=\"margin-top:4px;font-size:large\">{escaped}</div></div>"
-        )
-    else:
-        print(out)
+    out, _used, _engine = translate(text, src)
+    print(out)
     return 0
 
 
