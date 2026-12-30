@@ -7,7 +7,6 @@
     interactiveShellInit = ''
       set -g fish_greeting ""
       source ${./config/agenix-env.fish}
-      source ${./config/cargo.fish}
       source ${./config/proxy.fish}
     '';
   };
