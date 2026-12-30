@@ -38,3 +38,8 @@ auto_locate = true
 mode = "dark"
 source = "builtin"
 builtin = "Catppuccin"
+
+[lockscreen]
+# 锁屏过渡动画列表；留空 = 不播动画，锁屏后输入立即可用。
+# （有动画时 Noctalia 会在动画期间丢弃键盘/鼠标输入。）
+transition = []
