@@ -25,6 +25,13 @@ in {
     force = true;
   };
 
+  # herdr-core 只在启动时读这个文件（从不写），所以挂只读链接是安全的。
+  # restore_screen：终端丢失（core 重启 / 重启 / 登出）后，在恢复出来的新 shell
+  # 上方显示它上次保存的屏幕内容。默认 false，只在下次 recovery 时生效。
+  xdg.configFile."herdr-core/config.toml".text = ''
+    restore_screen = true
+  '';
+
   home.activation.herdrAppSeedSettings =
     lib.hm.dag.entryAfter ["writeBoundary"] ''
       target="$HOME/${home}/settings.json"
