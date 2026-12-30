@@ -12,4 +12,12 @@
     lazyjj # jj 的 TUI
     fastfetch # 系统信息展示
   ];
+
+  # lazygit 由 home-manager 接管（包 + config.yml），不再走 pacman。
+  # 默认配置里 gui.nerdFontsVersion 是空串 => lazygit 完全不用图标，
+  # 这里显式设成 "3"，配合 nerd-fonts.jetbrains-mono（v3 图标集）。
+  programs.lazygit = {
+    enable = true;
+    settings.gui.nerdFontsVersion = "3";
+  };
 }
