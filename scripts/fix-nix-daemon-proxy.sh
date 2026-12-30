@@ -9,6 +9,14 @@
 #   SJTU 镜像，但 daemon 是 16:34 启动的，之后一直在用旧配置里的 tuna，
 #   于是 substitution 全部 DNS 失败。
 #
+# 2026-12-30 补充：daemon 走代理访问 cache.nixos.org 时，每次 narinfo 查询
+# 要 ~5.5s（代理链路延迟），导致每次本地 build 一个 derivation 都要多等 6s，
+# home-manager switch 变成十几秒。SJTU 镜像（mirror/ftp.sjtu.edu.cn）直连和
+# 代理都很快，所以把 SJTU 和 cache.nixos.org 加进 NO_PROXY：
+#   - SJTU 的 narinfo/下载走直连（3.6MB/s）
+#   - cache.nixos.org 的 narinfo 走直连（0.4s vs 5.6s）；只有 SJTU 没镜像的
+#     包才会从 cache.nixos.org 下，直连慢（~60KB/s）但只是少数兜底。
+#
 # 回退（如不需要代理）：
 #   rm -rf /etc/systemd/system/nix-daemon.service.d
 #   sudo systemctl daemon-reload && sudo systemctl restart nix-daemon
@@ -42,7 +50,7 @@ cat > "$DROPIN" <<EOF
 [Service]
 Environment=HTTPS_PROXY=$PROXY_URL
 Environment=HTTP_PROXY=$PROXY_URL
-Environment=NO_PROXY=localhost,127.0.0.1,::1
+Environment=NO_PROXY=localhost,127.0.0.1,::1,cache.nixos.org,mirror.sjtu.edu.cn,ftp.sjtu.edu.cn
 EOF
 cat "$DROPIN"
 
