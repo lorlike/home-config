@@ -11,6 +11,9 @@
   echo "你好" | fy
   fy -f en "hello world"       # 强制方向
   fy --local "..."             只用本地模型，不试在线
+
+单个英文单词（如 fy apple）直接查 ECDICT 词库，输出音标、多词性释义、
+英文释义、词形变化、考试标签和词频，类似 Google 翻译的单词卡片。
 """
 import html
 import http.client
@@ -25,6 +28,30 @@ import urllib.request
 
 ZH_EN_DIR = "@ZH_EN_MODEL@"
 EN_ZH_DIR = "@EN_ZH_MODEL@"
+ECDICT_DB = "@ECDICT_DB@"
+
+SINGLE_EN_WORD_RE = re.compile(r"^[A-Za-z][A-Za-z'’-]*$")
+_DICT_CONN = None
+_TAG_NAMES = {
+    "zk": "中考",
+    "gk": "高考",
+    "cet4": "四级",
+    "cet6": "六级",
+    "ky": "考研",
+    "ielts": "雅思",
+    "toefl": "托福",
+    "gre": "GRE",
+}
+_EXCHANGE_NAMES = {
+    "p": "过去式",
+    "d": "过去分词",
+    "i": "现在分词",
+    "3": "第三人称单数",
+    "s": "复数",
+    "r": "比较级",
+    "t": "最高级",
+    "0": "原形",
+}
 
 # 在线翻译：MyMemory 免费接口（直连，不走代理），3 秒拿不到结果就回退本地。
 ONLINE_TIMEOUT = 3.0
@@ -51,6 +78,80 @@ def normalize_lang(value):
 def detect_direction(text):
     # 只要含中文就当中文输入：英文句子通常不会夹中文，中文里夹英文单词很常见。
     return "zh" if CJK_RE.search(text) else "en"
+
+
+def _dict_connection():
+    global _DICT_CONN
+    if _DICT_CONN is None:
+        import sqlite3
+
+        _DICT_CONN = sqlite3.connect(f"file:{ECDICT_DB}?mode=ro", uri=True)
+    return _DICT_CONN
+
+
+def lookup_word(word):
+    """单个英文单词的 ECDICT 词条；查不到返回 None。"""
+    if not SINGLE_EN_WORD_RE.fullmatch(word):
+        return None
+    try:
+        row = _dict_connection().execute(
+            "SELECT word, phonetic, definition, translation, collins, oxford, "
+            "tag, bnc, frq, exchange FROM entries WHERE word_lower = ?",
+            (word.lower(),),
+        ).fetchone()
+    except Exception:  # noqa: BLE001
+        return None
+    if not row:
+        return None
+    w, phonetic, definition, translation, collins, oxford, tag, bnc, frq, exchange = row
+
+    lines = [w + (f"  /{phonetic.replace(chr(39), 'ˈ').replace(',', 'ˌ')}/" if phonetic else "")]
+    meta = []
+    if collins and collins not in ("0", ""):
+        meta.append("柯林斯 " + "★" * int(collins))
+    if oxford == "1":
+        meta.append("牛津核心词")
+    tags = [_TAG_NAMES.get(t, t) for t in (tag or "").split()]
+    if tags:
+        meta.append("考试: " + " ".join(tags))
+    if meta:
+        lines.append("  ".join(meta))
+
+    if translation:
+        lines.append("")
+        for line in translation.split("\\n"):
+            if line.strip():
+                lines.append(line.strip())
+
+    if definition:
+        defs = [d.strip() for d in definition.split("\\n") if d.strip()]
+        if defs:
+            lines.append("")
+            lines.append("英文释义:")
+            lines.extend(f"  {d}" for d in defs)
+
+    if exchange:
+        forms = []
+        for item in exchange.split("/"):
+            if ":" not in item:
+                continue
+            key, value = item.split(":", 1)
+            label = _EXCHANGE_NAMES.get(key)
+            if label and value:
+                forms.append(f"{label} {value}")
+        if forms:
+            lines.append("")
+            lines.append("词形变化: " + "；".join(forms))
+
+    freq = []
+    if bnc and bnc != "0":
+        freq.append(f"BNC {bnc}")
+    if frq and frq != "0":
+        freq.append(f"COCA {frq}")
+    if freq:
+        lines.append("词频: " + " · ".join(freq))
+
+    return "\n".join(lines)
 
 
 def _load(src):
@@ -266,12 +367,20 @@ def _translate_local(text, src):
 
 
 def translate(text, src=None, force_local=None):
-    """返回 (译文, 源语言, 引擎)；引擎为 online 或 local。"""
+    """返回 (译文, 源语言, 引擎)；引擎为 dict / online / local。"""
     text = text.strip()
     if not text:
         return "", src or "zh", "local"
     if src is None:
         src = detect_direction(text)
+
+    # 单个英文单词直接查本地 ECDICT 词条（音标/多词性释义/词形/词频），
+    # 效果类似 Google 翻译的单词卡片；查不到再走整句翻译。
+    if src == "en" and SINGLE_EN_WORD_RE.fullmatch(text):
+        entry = lookup_word(text)
+        if entry is not None:
+            return entry, "en", "dict"
+
     if force_local is None:
         force_local = FORCE_LOCAL
     if not force_local:
@@ -288,6 +397,7 @@ USAGE = """用法:
   fy -f zh|en <文本>       指定源语言
   fy -t zh|en <文本>       指定目标语言
   fy --local <文本>        只用本地模型（不试在线）
+  单个英文单词会查 ECDICT 词库，输出完整词条信息
   echo <文本> | fy         从标准输入翻译
 """
 
@@ -368,7 +478,7 @@ def run_gui():
         dst_text.delete("1.0", "end")
         dst_text.insert("1.0", out)
         dst_text.configure(state="disabled")
-        engine_label = "在线" if engine == "online" else "本地"
+        engine_label = {"online": "在线", "local": "本地", "dict": "词典"}.get(engine, engine)
         status_var.set(
             f"{engine_label} · {'中 → 英' if used == 'zh' else '英 → 中'} · {dt:.0f} ms · Ctrl+Enter 翻译"
         )
@@ -530,7 +640,7 @@ def run_tui():
                 state["input"] = ""
                 state["scroll"] = 0
                 label = "中 → 英" if used == "zh" else "英 → 中"
-                engine_label = "在线" if engine == "online" else "本地"
+                engine_label = {"online": "在线", "local": "本地", "dict": "词典"}.get(engine, engine)
                 state["status"] = f"{engine_label} · {label} · {dt:.0f} ms · {base_hint}"
             elif ch == "\t":
                 state["mode"] = (state["mode"] + 1) % len(modes)

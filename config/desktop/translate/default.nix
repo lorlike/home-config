@@ -1,7 +1,8 @@
 # 中英互译：优先直连 MyMemory 在线翻译（3 秒内无结果就放弃），
 # 超时/失败则回退本地 QuickMT 200M 模型（CTranslate2 int8，CC-BY-4.0，
 # FLORES zh-en BLEU 30.0 vs OPUS-MT 22.99；en-zh chrF2 35.22 vs 29.20）。
-# 只用 ctranslate2 + sentencepiece + tkinter，不装 argostranslate 的重依赖。
+# 单个英文单词直接查本地 ECDICT 词库，输出音标/多词性释义/英文释义/词形/词频，
+# 类似 Google 翻译的单词卡片。只用 ctranslate2 + sentencepiece + tkinter。
 #
 #   fy                       终端 TUI（Enter 翻译，Tab 切方向，Ctrl+Y 复制）
 #   fy "句子"                命令行翻译（自动判断中/英）
@@ -74,6 +75,17 @@ let
     }} $out/target_vocabulary.json
   '';
 
+  # ECDICT 英汉词库（MIT，仅保留单个英文单词，~40 万词条），构建成 SQLite：
+  # 音标、多词性中文释义、英文释义、词形变化、考试标签、BNC/COCA 词频。
+  ecdictDb = pkgs.runCommand "ecdict-dict.db" {
+    nativeBuildInputs = [ pkgs.python3 ];
+  } ''
+    python3 ${./build_ecdict.py} ${pkgs.fetchurl {
+      url = "https://raw.githubusercontent.com/skywind3000/ECDICT/master/ecdict.csv";
+      hash = "sha256-0ey9+e4rkgr7b0MMpra7n1WViM8N/4bgS9JV+TkIQ8w=";
+    }} $out
+  '';
+
   pythonEnv = pkgs.python3.withPackages (ps: [
     ps.ctranslate2
     ps.sentencepiece
@@ -83,7 +95,8 @@ let
   translatePy = pkgs.runCommand "offline-translate.py" { } ''
     substitute ${./translate.py} $out \
       --replace-fail "@ZH_EN_MODEL@" "${zhEnModel}" \
-      --replace-fail "@EN_ZH_MODEL@" "${enZhModel}"
+      --replace-fail "@EN_ZH_MODEL@" "${enZhModel}" \
+      --replace-fail "@ECDICT_DB@" "${ecdictDb}"
     chmod +x $out
   '';
   # 单例弹窗：已有 offline-translate 窗口就关掉它（toggle），没有才起一个新的。
